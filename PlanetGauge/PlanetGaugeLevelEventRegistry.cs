@@ -19,6 +19,7 @@ namespace PlanetGauge
         internal const string DisableOtherAttributesKey = "disableOtherAttributes";
         internal const string MultiplierPercentKey = "multiplierPercent";
         internal const string RecoveryAmountPercentKey = "recoveryAmountPercent";
+        internal const string AllowOverhealingKey = "allowOverhealing";
         internal const string WarningOffsetAngleKey = "warningOffsetAngle";
         internal const string WarningPulseBeatsKey = "warningPulseBeats";
         internal const string FailureProtectionKey = "failureProtection";
@@ -40,8 +41,6 @@ namespace PlanetGauge
         internal const string DeltaFailMissKey = "deltaFailMiss";
         internal const string DeltaAdjustNoteKey = "deltaAdjustNote";
         internal const string DeltaAdjustLocalizationKey = "planetGauge.deltaAdjustNote";
-        internal const string MultiplierReuseNoteKey = "multiplierReuseNote";
-        internal const string MultiplierReuseLocalizationKey = "planetGauge.multiplierReuseNote";
         internal const string RecoveryAmountNoteKey = "recoveryAmountNote";
         internal const string RecoveryAmountLocalizationKey = "planetGauge.recoveryAmountNote";
 
@@ -105,6 +104,7 @@ namespace PlanetGauge
             SetPropertyLabel(DisableHudHideAnimationKey, LocalizedStrings.DisableHudHideAnimationLabel);
             SetPropertyLabel(MultiplierPercentKey, LocalizedStrings.MultiplierPercentLabel);
             SetPropertyLabel(RecoveryAmountPercentKey, LocalizedStrings.RecoveryAmountLabel);
+            SetPropertyLabel(AllowOverhealingKey, LocalizedStrings.AllowOverhealingLabel);
             SetPropertyLabel(WarningOffsetAngleKey, LocalizedStrings.WarningOffsetLabel);
             SetPropertyLabel(WarningPulseBeatsKey, LocalizedStrings.WarningPulseLabel);
             SetPropertyLabel(FailureProtectionKey, LocalizedStrings.FailureProtectionLabel);
@@ -386,6 +386,22 @@ namespace PlanetGauge
                 nameof(ADOFAI.PropertyInfo.Validate),
                 new[] { typeof(float) });
             RequireMethod(
+                typeof(ADOFAI.PropertyInfo),
+                nameof(ADOFAI.PropertyInfo.CheckIfShown),
+                new[] { typeof(LevelEvent), typeof(string) });
+            RequireMethod(
+                typeof(PropertiesPanel),
+                nameof(PropertiesPanel.RenderControl),
+                new[] { typeof(string), typeof(ADOFAI.PropertyInfo) });
+            RequireMethod(
+                typeof(PropertyControl),
+                nameof(PropertyControl.OnValueChange),
+                Type.EmptyTypes);
+            RequireMethod(
+                typeof(PropertyControl),
+                nameof(PropertyControl.UpdateEnabled),
+                Type.EmptyTypes);
+            RequireMethod(
                 typeof(PropertyControl_Toggle),
                 nameof(PropertyControl_Toggle.SelectVar),
                 new[] { typeof(string) });
@@ -589,15 +605,6 @@ namespace PlanetGauge
             MakeOptional(multiplier, false);
             AddProperty(info, multiplier, 9);
 
-            ADOFAI.PropertyInfo multiplierNote = CreateNoteProperty(
-                info,
-                MultiplierReuseNoteKey,
-                MultiplierReuseLocalizationKey);
-            multiplierNote.showIfVals.Add(Tuple.Create(AttributeModeKey, PlanetGaugeAttributeMode.AmplifyDecrease.ToString()));
-            multiplierNote.showIfVals.Add(Tuple.Create(AttributeModeKey, PlanetGaugeAttributeMode.AmplifyIncrease.ToString()));
-            multiplierNote.showIfVals.Add(Tuple.Create(AttributeModeKey, PlanetGaugeAttributeMode.AmplifyBoth.ToString()));
-            AddProperty(info, multiplierNote, 10);
-
             ADOFAI.PropertyInfo recoveryAmount = CreateProperty(
                 info,
                 RecoveryAmountPercentKey,
@@ -610,7 +617,18 @@ namespace PlanetGauge
             recoveryAmount.showIfVals.Add(Tuple.Create(
                 AttributeModeKey,
                 PlanetGaugeAttributeMode.ForceRecovery.ToString()));
-            AddProperty(info, recoveryAmount, 11);
+            AddProperty(info, recoveryAmount, 10);
+
+            ADOFAI.PropertyInfo allowOverhealing = CreateProperty(
+                info,
+                AllowOverhealingKey,
+                "Bool",
+                false,
+                LocalizedStrings.AllowOverhealingLabel);
+            allowOverhealing.showIfVals.Add(Tuple.Create(
+                AttributeModeKey,
+                PlanetGaugeAttributeMode.ForceRecovery.ToString()));
+            AddProperty(info, allowOverhealing, 11);
 
             ADOFAI.PropertyInfo warningOffset = CreateProperty(
                 info,

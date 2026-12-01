@@ -88,6 +88,64 @@ namespace PlanetGauge
         }
     }
 
+    [HarmonyPatch(typeof(PropertyControl), nameof(PropertyControl.OnValueChange))]
+    internal static class PlanetGaugeRecoveryCapChildrenRefreshPatch
+    {
+        private static void Postfix(PropertyControl __instance)
+        {
+            if (!Main.IsEnabled
+                || __instance == null
+                || __instance.propertyInfo == null
+                || __instance.propertiesPanel == null
+                || __instance.propertiesPanel.inspectorPanel == null
+                || !string.Equals(
+                    __instance.propertyInfo.name,
+                    PlanetGaugeLevelEventRegistry.RecoveryCapEnabledKey,
+                    StringComparison.Ordinal)
+                || __instance.propertyInfo.levelEventInfo == null
+                || __instance.propertyInfo.levelEventInfo.type != PlanetGaugeLevelEventRegistry.EventType)
+            {
+                return;
+            }
+
+            LevelEvent currentEvent = __instance.propertiesPanel.inspectorPanel.selectedEvent;
+            if (currentEvent == null
+                || currentEvent.eventType != PlanetGaugeLevelEventRegistry.EventType)
+            {
+                return;
+            }
+
+            // The native O/X click updates LevelEvent.disabled and refreshes only the
+            // parent control. Re-evaluate its two dependent controls immediately.
+            RefreshDependentControl(
+                __instance.propertiesPanel,
+                PlanetGaugeLevelEventRegistry.RecoveryCapPercentKey);
+            RefreshDependentControl(
+                __instance.propertiesPanel,
+                PlanetGaugeLevelEventRegistry.ForceRecoveryCapKey);
+        }
+
+        private static void RefreshDependentControl(PropertiesPanel panel, string propertyKey)
+        {
+            ADOFAI.Property property;
+            if (panel.properties.TryGetValue(propertyKey, out property)
+                && property != null
+                && property.control != null)
+            {
+                try
+                {
+                    property.control.UpdateEnabled();
+                }
+                catch (Exception exception)
+                {
+                    Main.LogException(
+                        "체력 상한 자식 속성의 화면 상태를 갱신하지 못했습니다.",
+                        exception);
+                }
+            }
+        }
+    }
+
     [HarmonyPatch(typeof(ADOStartup), nameof(ADOStartup.SetupLevelEventsInfo))]
     internal static class PlanetGaugeLevelEventSetupPatch
     {
@@ -123,6 +181,96 @@ namespace PlanetGauge
                 // 게임 시작 Postfix에서 예외를 전파하면 전체 초기화를 깨뜨릴 수 있으므로
                 // 커스텀 이벤트 통합만 비활성화하고 기존 PlanetGauge 기능은 유지한다.
                 Main.LogException("SetupLevelEventsInfo 이후 PlanetGauge 설정 이벤트 등록에 실패했습니다.", exception);
+            }
+        }
+    }
+
+    [HarmonyPatch(
+        typeof(ADOFAI.PropertyInfo),
+        nameof(ADOFAI.PropertyInfo.CheckIfShown),
+        typeof(LevelEvent),
+        typeof(string))]
+    internal static class PlanetGaugeRecoveryCapVisibilityPatch
+    {
+        private static void Postfix(
+            ADOFAI.PropertyInfo __instance,
+            LevelEvent currentEvent,
+            ref bool __result)
+        {
+            if (!Main.IsEnabled
+                || !__result
+                || __instance == null
+                || currentEvent == null
+                || currentEvent.eventType != PlanetGaugeLevelEventRegistry.EventType
+                || (!string.Equals(
+                        __instance.name,
+                        PlanetGaugeLevelEventRegistry.RecoveryCapPercentKey,
+                        StringComparison.Ordinal)
+                    && !string.Equals(
+                        __instance.name,
+                        PlanetGaugeLevelEventRegistry.ForceRecoveryCapKey,
+                        StringComparison.Ordinal)))
+            {
+                return;
+            }
+
+            bool parentDisabled;
+            bool parentIsDisabled = currentEvent.disabled != null
+                && currentEvent.disabled.TryGetValue(
+                    PlanetGaugeLevelEventRegistry.RecoveryCapEnabledKey,
+                    out parentDisabled)
+                && parentDisabled;
+            bool parentValue = currentEvent.Get<bool>(
+                PlanetGaugeLevelEventRegistry.RecoveryCapEnabledKey,
+                false);
+            __result = parentValue && !parentIsDisabled;
+        }
+    }
+
+    [HarmonyPatch(
+        typeof(PropertiesPanel),
+        nameof(PropertiesPanel.RenderControl),
+        typeof(string),
+        typeof(ADOFAI.PropertyInfo))]
+    internal static class PlanetGaugeNoteSpacingPatch
+    {
+        private static void Postfix(
+            PropertiesPanel __instance,
+            string propertyKey,
+            ADOFAI.PropertyInfo propertyInfo)
+        {
+            if (!Main.IsEnabled
+                || __instance == null
+                || string.IsNullOrEmpty(propertyKey)
+                || propertyInfo == null
+                || propertyInfo.type != ADOFAI.PropertyType.Note
+                || propertyInfo.levelEventInfo == null
+                || propertyInfo.levelEventInfo.type != PlanetGaugeLevelEventRegistry.EventType)
+            {
+                return;
+            }
+
+            ADOFAI.Property property;
+            if (!__instance.properties.TryGetValue(propertyKey, out property)
+                || property == null
+                || property.label == null)
+            {
+                return;
+            }
+
+            // ADOFAI renders a generic property title row for Notes even though these
+            // localized Lore entries have no title. Removing that empty row closes
+            // the extra vertical gap before the Note text.
+            property.label.gameObject.SetActive(false);
+            RectTransform row = property.transform as RectTransform;
+            if (row != null)
+            {
+                UnityEngine.UI.LayoutRebuilder.MarkLayoutForRebuild(row);
+                RectTransform parent = row.parent as RectTransform;
+                if (parent != null)
+                {
+                    UnityEngine.UI.LayoutRebuilder.MarkLayoutForRebuild(parent);
+                }
             }
         }
     }
@@ -232,15 +380,6 @@ namespace PlanetGauge
 
         private static bool TryGetLocalization(string key, out string localized)
         {
-            if (string.Equals(
-                key,
-                PlanetGaugeLevelEventRegistry.MultiplierReuseLocalizationKey,
-                StringComparison.Ordinal))
-            {
-                localized = LocalizedStrings.MultiplierReuseNote;
-                return true;
-            }
-
             if (string.Equals(
                 key,
                 PlanetGaugeLevelEventRegistry.RecoveryAmountLocalizationKey,

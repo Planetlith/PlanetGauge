@@ -293,7 +293,9 @@ namespace PlanetGauge
                 && !(historicalEvent && command.RecoveryAmountPercent < 0f))
             {
                 float before = Current;
-                bool shouldDie = ApplyForcedRecovery(command.RecoveryAmountPercent);
+                bool shouldDie = ApplyForcedRecovery(
+                    command.RecoveryAmountPercent,
+                    command.AllowOverhealing);
                 try
                 {
                     GaugeVisualTransitions.AddForceTransition(Current - before);
@@ -446,7 +448,7 @@ namespace PlanetGauge
             return shouldDie;
         }
 
-        private static bool ApplyForcedRecovery(float amount)
+        private static bool ApplyForcedRecovery(float amount, bool allowOverhealing)
         {
             if (frozen)
             {
@@ -460,8 +462,9 @@ namespace PlanetGauge
                 return false;
             }
 
+            float maximum = GetForcedRecoveryMaximum(allowOverhealing);
             float next = delta > 0f
-                ? (Current >= RecoveryMaximum ? Current : Mathf.Min(RecoveryMaximum, Current + delta))
+                ? (Current >= maximum ? Current : Mathf.Min(maximum, Current + delta))
                 : Current + delta;
 
             scrController controller = scrController.instance;
@@ -516,7 +519,7 @@ namespace PlanetGauge
                 initialVfxScrubDepth > 0);
         }
 
-        internal static float PreviewForcedRecovery(float amount)
+        internal static float PreviewForcedRecovery(float amount, bool allowOverhealing)
         {
             if (frozen)
             {
@@ -529,8 +532,9 @@ namespace PlanetGauge
                 return Current;
             }
 
+            float maximum = GetForcedRecoveryMaximum(allowOverhealing);
             float next = delta > 0f
-                ? (Current >= RecoveryMaximum ? Current : Mathf.Min(RecoveryMaximum, Current + delta))
+                ? (Current >= maximum ? Current : Mathf.Min(maximum, Current + delta))
                 : Current + delta;
             if (next > 0f)
             {
@@ -541,6 +545,16 @@ namespace PlanetGauge
             return controller != null && Main.IsActualNoFail(controller)
                 ? Mathf.Max(NoFailMinimumGauge, next)
                 : 0f;
+        }
+
+        private static float GetForcedRecoveryMaximum(bool allowOverhealing)
+        {
+            if (EventSettings.RecoveryCapEnabled)
+            {
+                return RecoveryMaximum;
+            }
+
+            return allowOverhealing ? float.MaxValue : MaximumGauge;
         }
 
         internal static void RevealBlindfold()

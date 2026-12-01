@@ -211,6 +211,7 @@ namespace PlanetGauge
         internal bool ApplyMultiplier;
         internal float MultiplierPercent;
         internal float RecoveryAmountPercent;
+        internal bool AllowOverhealing;
         internal bool ApplyFailureProtection;
         internal bool FailureProtection;
         internal bool ApplyRecoveryCap;

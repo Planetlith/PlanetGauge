@@ -172,8 +172,7 @@ namespace PlanetGauge
         internal const string PngIhdrMissing = "PNG IHDR 청크(이미지 기본 정보)를 찾을 수 없습니다.";
         internal const string PngDimensionsInvalid = "PNG 크기가 유효하지 않습니다.";
 
-        internal const string MultiplierReuseNote = "설정 비활성화 시 마지막 변경값을 사용합니다.";
-        internal const string RecoveryAmountNote = "음수로 설정할 시 체력을 깎습니다.\n최대 체력을 넘는 회복은 상쇄됩니다.";
+        internal const string RecoveryAmountNote = "음수로 설정하면 체력이 감소합니다.";
         internal const string GaugeEventName = "PlanetGauge 설정";
         internal const string SkinEventName = "PlanetGauge 스킨";
         internal const string Horizontal = "가로";
@@ -209,15 +208,16 @@ namespace PlanetGauge
         internal const string HideGaugeValueLabel = "체력 숫자 끄기";
         internal const string HideAttributeTextLabel = "적용 속성 문구 끄기";
         internal const string HideRateTokenLabel = "배율 토큰 끄기";
-        internal const string HideForceRecoveryVisualsLabel = "강제 회복 표시 끄기";
+        internal const string HideForceRecoveryVisualsLabel = "체력 회복 표시 숨기기";
         internal const string DisableHudHideAnimationLabel = "HUD 숨기기 애니메이션 비활성화";
         internal const string MultiplierPercentLabel = "변경값 설정";
-        internal const string RecoveryAmountLabel = "회복량 설정";
+        internal const string RecoveryAmountLabel = "체력 회복량";
+        internal const string AllowOverhealingLabel = "체력 초과 회복 허용";
         internal const string WarningOffsetLabel = "사전 경고 각도 오프셋";
         internal const string WarningPulseLabel = "점멸 주기";
         internal const string FailureProtectionLabel = "실패 방지";
-        internal const string RecoveryCapEnabledLabel = "회복 상한 설정";
-        internal const string RecoveryCapLabel = "회복 상한";
+        internal const string RecoveryCapEnabledLabel = "체력 상한 설정";
+        internal const string RecoveryCapLabel = "체력 상한";
         internal const string ForceRecoveryCapLabel = "체력 상한 강제 제한";
         internal const string TargetTagLabel = "목표 태그";
         internal const string SkinEnabledLabel = "기능 가동";

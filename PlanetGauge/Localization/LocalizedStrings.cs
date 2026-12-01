@@ -240,7 +240,6 @@ namespace PlanetGauge
         internal static string PngSignatureInvalid { get { return IsKorean ? KoreanStrings.PngSignatureInvalid : EnglishStrings.PngSignatureInvalid; } }
         internal static string PngIhdrMissing { get { return IsKorean ? KoreanStrings.PngIhdrMissing : EnglishStrings.PngIhdrMissing; } }
         internal static string PngDimensionsInvalid { get { return IsKorean ? KoreanStrings.PngDimensionsInvalid : EnglishStrings.PngDimensionsInvalid; } }
-        internal static string MultiplierReuseNote { get { return IsKorean ? KoreanStrings.MultiplierReuseNote : EnglishStrings.MultiplierReuseNote; } }
         internal static string RecoveryAmountNote { get { return IsKorean ? KoreanStrings.RecoveryAmountNote : EnglishStrings.RecoveryAmountNote; } }
         internal static string GaugeEventName { get { return IsKorean ? KoreanStrings.GaugeEventName : EnglishStrings.GaugeEventName; } }
         internal static string SkinEventName { get { return IsKorean ? KoreanStrings.SkinEventName : EnglishStrings.SkinEventName; } }
@@ -281,6 +280,7 @@ namespace PlanetGauge
         internal static string DisableHudHideAnimationLabel { get { return IsKorean ? KoreanStrings.DisableHudHideAnimationLabel : EnglishStrings.DisableHudHideAnimationLabel; } }
         internal static string MultiplierPercentLabel { get { return IsKorean ? KoreanStrings.MultiplierPercentLabel : EnglishStrings.MultiplierPercentLabel; } }
         internal static string RecoveryAmountLabel { get { return IsKorean ? KoreanStrings.RecoveryAmountLabel : EnglishStrings.RecoveryAmountLabel; } }
+        internal static string AllowOverhealingLabel { get { return IsKorean ? KoreanStrings.AllowOverhealingLabel : EnglishStrings.AllowOverhealingLabel; } }
         internal static string WarningOffsetLabel { get { return IsKorean ? KoreanStrings.WarningOffsetLabel : EnglishStrings.WarningOffsetLabel; } }
         internal static string WarningPulseLabel { get { return IsKorean ? KoreanStrings.WarningPulseLabel : EnglishStrings.WarningPulseLabel; } }
         internal static string FailureProtectionLabel { get { return IsKorean ? KoreanStrings.FailureProtectionLabel : EnglishStrings.FailureProtectionLabel; } }

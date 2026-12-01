@@ -181,7 +181,7 @@ namespace PlanetGauge
                     + "." + Math.Max(0, asmVersion.Build).ToString(CultureInfo.InvariantCulture);
             }
 
-            return "0.5.0";
+            return "0.5.1";
         }
 
         internal static bool CanOperateInEditor(out MapSettingsAvailabilityReason reason)
@@ -871,7 +871,7 @@ namespace PlanetGauge
             Version currentVersion;
             if (!TryParseComparableVersion(currentModVersion, out currentVersion))
             {
-                currentVersion = new Version(0, 5, 0, 0);
+                currentVersion = new Version(0, 5, 1, 0);
             }
 
             if (fileVersion > currentVersion)

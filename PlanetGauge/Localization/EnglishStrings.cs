@@ -172,8 +172,7 @@ namespace PlanetGauge
         internal const string PngIhdrMissing = "The PNG IHDR chunk was not found.";
         internal const string PngDimensionsInvalid = "The PNG dimensions are invalid.";
 
-        internal const string MultiplierReuseNote = "When disabled, the last value configured for this attribute is used.";
-        internal const string RecoveryAmountNote = "A negative value decreases health.\nRecovery above the maximum health is discarded.";
+        internal const string RecoveryAmountNote = "A negative value decreases health.";
         internal const string GaugeEventName = "PlanetGauge settings";
         internal const string SkinEventName = "PlanetGauge skin";
         internal const string Horizontal = "Horizontal";
@@ -184,7 +183,7 @@ namespace PlanetGauge
         internal const string AmplifyIncrease = "Change increase rate";
         internal const string AmplifyBoth = "Change increase/decrease rate";
         internal const string Blindfold = "Hide health";
-        internal const string ForceRecovery = "Force health recovery";
+        internal const string ForceRecovery = "Health recovery";
         internal const string HideGaugeHud = "Hide gauge HUD";
 
         internal const string AttributeModeLabel = "Attribute settings";
@@ -194,19 +193,20 @@ namespace PlanetGauge
         internal const string HideGaugeValueLabel = "Hide health value";
         internal const string HideAttributeTextLabel = "Hide active attribute text";
         internal const string HideRateTokenLabel = "Hide rate token";
-        internal const string HideForceRecoveryVisualsLabel = "Hide force recovery visuals";
+        internal const string HideForceRecoveryVisualsLabel = "Hide health recovery visuals";
         internal const string DisableHudHideAnimationLabel = "Disable HUD hide animation";
         internal const string MultiplierPercentLabel = "Set change value";
-        internal const string RecoveryAmountLabel = "Set recovery amount";
+        internal const string RecoveryAmountLabel = "Health recovery amount";
+        internal const string AllowOverhealingLabel = "Allow Overhealing";
         internal const string WarningOffsetLabel = "Warning angle offset";
         internal const string WarningPulseLabel = "Pulse interval";
         internal const string FailureProtectionLabel = "Failure protection";
-        internal const string RecoveryCapEnabledLabel = "Enable recovery cap";
-        internal const string RecoveryCapLabel = "Recovery cap";
+        internal const string RecoveryCapEnabledLabel = "Enable health cap";
+        internal const string RecoveryCapLabel = "Health cap";
         internal const string ForceRecoveryCapLabel = "Force health cap";
         internal const string TargetTagLabel = "Target tag";
         internal const string AdjustJudgementDelta = "Adjust judgement delta";
-        internal const string DeltaAdjustNote = "Perfect delta adjustment only works when X-PlanetGauge is enabled!";
+        internal const string DeltaAdjustNote = "Perfect delta adjustment only works with X-PlanetGauge!";
         internal const string DeltaXPerfectLabel = "X-Perfect delta";
         internal const string DeltaPerfectLabel = "Perfect delta";
         internal const string DeltaEarlyLatePerfectLabel = "Early/Late Perfect delta";

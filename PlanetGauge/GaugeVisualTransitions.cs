@@ -34,6 +34,7 @@ namespace PlanetGauge
         {
             internal int Token;
             internal float Amount;
+            internal bool AllowOverhealing;
             internal float PulseBeats;
             internal float BeatDuration;
             internal double StartSongTime;
@@ -121,6 +122,7 @@ namespace PlanetGauge
         internal static void BeginWarning(
             int token,
             float amount,
+            bool allowOverhealing,
             float pulseBeats,
             float beatDuration,
             double startSongTime)
@@ -137,6 +139,7 @@ namespace PlanetGauge
             {
                 Token = token,
                 Amount = sanitizedAmount,
+                AllowOverhealing = allowOverhealing,
                 PulseBeats = PlanetGaugeValueRules.SanitizeWarningPulseBeats(pulseBeats),
                 BeatDuration = SanitizeBeatDuration(beatDuration),
                 StartSongTime = double.IsNaN(startSongTime) || double.IsInfinity(startSongTime)
@@ -217,7 +220,9 @@ namespace PlanetGauge
             for (int index = 0; index < warnings.Count; index++)
             {
                 PendingWarning warning = warnings[index];
-                float predicted = GaugeRuntime.PreviewForcedRecovery(warning.Amount);
+                float predicted = GaugeRuntime.PreviewForcedRecovery(
+                    warning.Amount,
+                    warning.AllowOverhealing);
                 if (Mathf.Approximately(predicted, GaugeRuntime.Current))
                 {
                     continue;

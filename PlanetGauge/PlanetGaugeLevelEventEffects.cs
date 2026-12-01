@@ -27,6 +27,9 @@ namespace PlanetGauge
                 levelEvent.Get<float>(PlanetGaugeLevelEventRegistry.MultiplierPercentKey, 100f));
             float recoveryAmount = PlanetGaugeValueRules.SanitizeRecoveryAmount(
                 levelEvent.Get<float>(PlanetGaugeLevelEventRegistry.RecoveryAmountPercentKey, 0f));
+            bool allowOverhealing = levelEvent.Get<bool>(
+                PlanetGaugeLevelEventRegistry.AllowOverhealingKey,
+                false);
             bool failureProtection = levelEvent.Get<bool>(
                 PlanetGaugeLevelEventRegistry.FailureProtectionKey,
                 true);
@@ -44,6 +47,9 @@ namespace PlanetGauge
             bool disableOtherAttributes = levelEvent.Get<bool>(
                 PlanetGaugeLevelEventRegistry.DisableOtherAttributesKey,
                 false);
+            bool applyRecoveryCap = IsPropertyEnabled(
+                levelEvent,
+                PlanetGaugeLevelEventRegistry.RecoveryCapEnabledKey);
             bool hideGaugeBar = levelEvent.Get<bool>(
                 PlanetGaugeLevelEventRegistry.HideGaugeBarKey,
                 true);
@@ -84,18 +90,15 @@ namespace PlanetGauge
                     PlanetGaugeLevelEventRegistry.MultiplierPercentKey),
                 MultiplierPercent = multiplier,
                 RecoveryAmountPercent = recoveryAmount,
+                AllowOverhealing = allowOverhealing,
                 ApplyFailureProtection = IsPropertyEnabled(
                     levelEvent,
                     PlanetGaugeLevelEventRegistry.FailureProtectionKey),
                 FailureProtection = failureProtection,
-                ApplyRecoveryCap = IsPropertyEnabled(
-                    levelEvent,
-                    PlanetGaugeLevelEventRegistry.RecoveryCapEnabledKey),
-                RecoveryCapEnabled = recoveryCapEnabled,
+                ApplyRecoveryCap = applyRecoveryCap,
+                RecoveryCapEnabled = applyRecoveryCap && recoveryCapEnabled,
                 RecoveryCapPercent = recoveryCap,
-                ForceRecoveryCap = IsPropertyEnabled(
-                    levelEvent,
-                    PlanetGaugeLevelEventRegistry.RecoveryCapEnabledKey)
+                ForceRecoveryCap = applyRecoveryCap
                     && recoveryCapEnabled
                     && forceRecoveryCap,
                 HideGaugeBar = hideGaugeBar,
@@ -140,6 +143,7 @@ namespace PlanetGauge
     internal sealed class PlanetGaugeWarningLevelEventEffect : ffxPlusBase
     {
         private float recoveryAmount;
+        private bool allowOverhealing;
         private float warningPulseBeats;
 
         internal int VisualToken { get; set; }
@@ -148,6 +152,9 @@ namespace PlanetGauge
         {
             recoveryAmount = PlanetGaugeValueRules.SanitizeRecoveryAmount(
                 levelEvent.Get<float>(PlanetGaugeLevelEventRegistry.RecoveryAmountPercentKey, 0f));
+            allowOverhealing = levelEvent.Get<bool>(
+                PlanetGaugeLevelEventRegistry.AllowOverhealingKey,
+                false);
             warningPulseBeats = PlanetGaugeValueRules.SanitizeWarningPulseBeats(
                 levelEvent.Get<float>(PlanetGaugeLevelEventRegistry.WarningPulseBeatsKey, 0.5f));
         }
@@ -161,6 +168,7 @@ namespace PlanetGauge
                     GaugeVisualTransitions.BeginWarning(
                         VisualToken,
                         recoveryAmount,
+                        allowOverhealing,
                         warningPulseBeats,
                         crotchet,
                         startTime);
