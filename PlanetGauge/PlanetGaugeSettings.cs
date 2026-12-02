@@ -113,12 +113,14 @@ namespace PlanetGauge
         public bool MainGaugeValueColorIndependent;
         public bool DisableHudHideAnimation;
         public bool DisableResultsHudAnimation;
+        public bool DisableResultsHudTransparency;
         public float CustomFontScalePercent = GaugeHudFontManager.DefaultCustomFontScalePercent;
         public PlanetGaugeFontMode FontMode = PlanetGaugeFontMode.Default;
         public bool CustomFontSettingsVisible = true;
         public string CustomFontFilePath = string.Empty;
 
         public bool CustomGaugeSkinEnabled;
+        public bool DisableCustomSkinResultsTransparency;
         public bool MapSettingsTransferVisible = true;
         public bool CustomSkinSettingsVisible = true;
         public bool GaugePositionSettingsVisible = true;
@@ -171,17 +173,22 @@ namespace PlanetGauge
                 LocalizedStrings.CustomGaugeSkin, CustomSkinSettingsVisible);
             if (CustomSkinSettingsVisible)
             {
+                DisableCustomSkinResultsTransparency = GUILayout.Toggle(
+                    DisableCustomSkinResultsTransparency,
+                    LocalizedStrings.DisableCustomSkinTransparency);
+                DrawResultsTransparencyWarning(DisableCustomSkinResultsTransparency);
+
                 GUILayout.Label(LocalizedStrings.Format(
-                    LocalizedStrings.HealthPng,
+                    LocalizedStrings.HealthImage,
                     GetDisplayFileName(HealthSkinImagePath)));
                 GUILayout.BeginHorizontal();
-                if (GUILayout.Button(LocalizedStrings.SelectHealthPng, GUILayout.Width(180f)))
+                if (GUILayout.Button(LocalizedStrings.SelectHealthImage, GUILayout.Width(180f)))
                 {
-                    HealthSkinImagePath = GaugeSkinManager.PickPng(
+                    HealthSkinImagePath = GaugeSkinManager.PickImage(
                         HealthSkinImagePath,
-                        LocalizedStrings.SelectHealthPngDialog);
+                        LocalizedStrings.SelectHealthImageDialog);
                 }
-                if (GUILayout.Button(LocalizedStrings.ClearHealthPng, GUILayout.Width(160f)))
+                if (GUILayout.Button(LocalizedStrings.ClearHealthImage, GUILayout.Width(160f)))
                 {
                     HealthSkinImagePath = string.Empty;
                     GaugeSkinManager.ResetToDefault(this);
@@ -189,14 +196,14 @@ namespace PlanetGauge
                 GUILayout.EndHorizontal();
 
                 GUILayout.Label(LocalizedStrings.Format(
-                    LocalizedStrings.FramePngOptional,
+                    LocalizedStrings.FrameImageOptional,
                     GetDisplayFileName(FrameSkinImagePath)));
                 GUILayout.BeginHorizontal();
-                if (GUILayout.Button(LocalizedStrings.SelectFramePng, GUILayout.Width(180f)))
+                if (GUILayout.Button(LocalizedStrings.SelectFrameImage, GUILayout.Width(180f)))
                 {
-                    string selectedFramePath = GaugeSkinManager.PickPng(
+                    string selectedFramePath = GaugeSkinManager.PickImage(
                         FrameSkinImagePath,
-                        LocalizedStrings.SelectFramePngDialog);
+                        LocalizedStrings.SelectFrameImageDialog);
                     if (!string.Equals(
                         FrameSkinImagePath,
                         selectedFramePath,
@@ -209,7 +216,7 @@ namespace PlanetGauge
                     }
                     FrameSkinImagePath = selectedFramePath;
                 }
-                if (GUILayout.Button(LocalizedStrings.ClearFramePng, GUILayout.Width(160f)))
+                if (GUILayout.Button(LocalizedStrings.ClearFrameImage, GUILayout.Width(160f)))
                 {
                     FrameSkinImagePath = string.Empty;
                     FrameSkinOffsetX = 0f;
@@ -604,6 +611,10 @@ namespace PlanetGauge
                 DisableResultsHudAnimation = GUILayout.Toggle(
                     DisableResultsHudAnimation,
                     LocalizedStrings.DisableResultsHudAnimation);
+                DisableResultsHudTransparency = GUILayout.Toggle(
+                    DisableResultsHudTransparency,
+                    LocalizedStrings.DisableResultsHudTransparency);
+                DrawResultsTransparencyWarning(DisableResultsHudTransparency);
                 AlwaysShowDeltaRateToken = GUILayout.Toggle(
                     AlwaysShowDeltaRateToken,
                     LocalizedStrings.AlwaysShowDeltaRateToken);
@@ -1067,6 +1078,19 @@ namespace PlanetGauge
                 categoryHeadingStyle.fontSize = Math.Max(18, GUI.skin.label.fontSize + 4);
             }
             GUILayout.Label(title, categoryHeadingStyle);
+        }
+
+        private static void DrawResultsTransparencyWarning(bool enabled)
+        {
+            if (!enabled)
+            {
+                return;
+            }
+
+            Color previousColor = GUI.contentColor;
+            GUI.contentColor = new Color(1f, 0.72f, 0.2f, 1f);
+            GUILayout.Label(LocalizedStrings.ResultsTransparencyWarning);
+            GUI.contentColor = previousColor;
         }
 
         private bool DrawCategoryVisibilityHeader(string title, bool visible)

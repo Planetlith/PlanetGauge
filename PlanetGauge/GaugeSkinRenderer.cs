@@ -131,6 +131,13 @@ namespace PlanetGauge
                 return;
             }
 
+            float animationTime = Time.unscaledTime;
+            skin.Health.UpdateAnimation(animationTime);
+            if (skin.Frame != null)
+            {
+                skin.Frame.UpdateAnimation(animationTime);
+            }
+
             SetActive(true);
             float contentWidth = Mathf.Max(0.0001f, skin.ContentRect.Width);
             float pixelsToLocal = rootRect.rect.width / contentWidth;

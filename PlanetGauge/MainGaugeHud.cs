@@ -758,28 +758,39 @@ namespace PlanetGauge
         private void UpdateVisibility()
         {
             // HideGaugeHud와 동일한 4초 EaseInOutCubic 채널로 결과 화면 불투명도를 보간한다.
+            PlanetGaugeSettings settings = Main.Settings;
+            bool disableResultsTransparency = settings != null
+                && settings.DisableResultsHudTransparency;
             GaugeHudVisibilityTransitions.SetResultsHudOpacity(
-                GaugeRuntime.IsLevelCompleted ? ResultsHudOpacity : 1f);
-            SetCanvasGroupAlpha(
-                rootCanvasGroup,
-                GaugeHudVisibilityTransitions.ResultsHudAlpha);
+                GaugeRuntime.IsLevelCompleted && !disableResultsTransparency
+                    ? ResultsHudOpacity
+                    : 1f);
+            float resultsHudAlpha = GaugeHudVisibilityTransitions.ResultsHudAlpha;
+
+            // The root group remains opaque so the custom PNG can use its own result
+            // opacity. Apply the normal results fade to each non-skin HUD layer.
+            SetCanvasGroupAlpha(rootCanvasGroup, 1f);
 
             bool customSkin = GaugeSkinManager.Current != null;
             gaugeGraphic.SetVisibilityAlphas(
-                customSkin ? 0f : GaugeHudVisibilityTransitions.GaugeBarAlpha,
-                customSkin ? 0f : GaugeHudVisibilityTransitions.ForceRecoveryVisualsAlpha);
+                customSkin
+                    ? 0f
+                    : GaugeHudVisibilityTransitions.GaugeBarAlpha * resultsHudAlpha,
+                customSkin
+                    ? 0f
+                    : GaugeHudVisibilityTransitions.ForceRecoveryVisualsAlpha * resultsHudAlpha);
             SetCanvasGroupAlpha(
                 valueCanvasGroup,
-                GaugeHudVisibilityTransitions.GaugeValueAlpha);
+                GaugeHudVisibilityTransitions.GaugeValueAlpha * resultsHudAlpha);
             SetCanvasGroupAlpha(
                 effectCanvasGroup,
-                GaugeHudVisibilityTransitions.AttributeTextAlpha);
+                GaugeHudVisibilityTransitions.AttributeTextAlpha * resultsHudAlpha);
             SetCanvasGroupAlpha(
                 rateCanvasGroup,
-                GaugeHudVisibilityTransitions.RateTokenAlpha);
+                GaugeHudVisibilityTransitions.RateTokenAlpha * resultsHudAlpha);
             SetCanvasGroupAlpha(
                 deltaRateCanvasGroup,
-                GaugeHudVisibilityTransitions.RateTokenAlpha);
+                GaugeHudVisibilityTransitions.RateTokenAlpha * resultsHudAlpha);
         }
 
         private static void SetCanvasGroupAlpha(CanvasGroup canvasGroup, float alpha)
@@ -1104,11 +1115,16 @@ namespace PlanetGauge
             else
             {
                 gaugeGraphic.SetOverlays(false, default(GaugeOverlaySegment), null);
+                PlanetGaugeSettings skinSettings = Main.Settings;
+                float skinResultsAlpha = skinSettings != null
+                    && skinSettings.DisableCustomSkinResultsTransparency
+                    ? 1f
+                    : GaugeHudVisibilityTransitions.ResultsHudAlpha;
                 skinRenderer.Update(
                     rootRect,
                     normalizedValue,
                     blindfoldAlpha,
-                    GaugeHudVisibilityTransitions.GaugeBarAlpha);
+                    GaugeHudVisibilityTransitions.GaugeBarAlpha * skinResultsAlpha);
             }
 
             float displayValue = Mathf.Max(0f, GaugeRuntime.Current);

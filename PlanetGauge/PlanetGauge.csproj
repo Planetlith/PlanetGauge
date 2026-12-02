@@ -87,6 +87,10 @@
       <HintPath>$(GameManagedDir)\UnityEngine.TextCoreTextEngineModule.dll</HintPath>
       <Private>false</Private>
     </Reference>
+    <Reference Include="System.Drawing">
+      <HintPath>$(GameManagedDir)\System.Drawing.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
   </ItemGroup>
 
   <ItemGroup>

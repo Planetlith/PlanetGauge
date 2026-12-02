@@ -81,14 +81,14 @@ namespace PlanetGauge
         internal static string SettingsVisibility { get { return IsKorean ? KoreanStrings.SettingsVisibility : EnglishStrings.SettingsVisibility; } }
         internal static string GaugePositionCategory { get { return IsKorean ? KoreanStrings.GaugePositionCategory : EnglishStrings.GaugePositionCategory; } }
         internal static string ColorCategory { get { return IsKorean ? KoreanStrings.ColorCategory : EnglishStrings.ColorCategory; } }
-        internal static string HealthPng { get { return IsKorean ? KoreanStrings.HealthPng : EnglishStrings.HealthPng; } }
-        internal static string SelectHealthPng { get { return IsKorean ? KoreanStrings.SelectHealthPng : EnglishStrings.SelectHealthPng; } }
-        internal static string ClearHealthPng { get { return IsKorean ? KoreanStrings.ClearHealthPng : EnglishStrings.ClearHealthPng; } }
-        internal static string SelectHealthPngDialog { get { return IsKorean ? KoreanStrings.SelectHealthPngDialog : EnglishStrings.SelectHealthPngDialog; } }
-        internal static string FramePngOptional { get { return IsKorean ? KoreanStrings.FramePngOptional : EnglishStrings.FramePngOptional; } }
-        internal static string SelectFramePng { get { return IsKorean ? KoreanStrings.SelectFramePng : EnglishStrings.SelectFramePng; } }
-        internal static string ClearFramePng { get { return IsKorean ? KoreanStrings.ClearFramePng : EnglishStrings.ClearFramePng; } }
-        internal static string SelectFramePngDialog { get { return IsKorean ? KoreanStrings.SelectFramePngDialog : EnglishStrings.SelectFramePngDialog; } }
+        internal static string HealthImage { get { return IsKorean ? KoreanStrings.HealthImage : EnglishStrings.HealthImage; } }
+        internal static string SelectHealthImage { get { return IsKorean ? KoreanStrings.SelectHealthImage : EnglishStrings.SelectHealthImage; } }
+        internal static string ClearHealthImage { get { return IsKorean ? KoreanStrings.ClearHealthImage : EnglishStrings.ClearHealthImage; } }
+        internal static string SelectHealthImageDialog { get { return IsKorean ? KoreanStrings.SelectHealthImageDialog : EnglishStrings.SelectHealthImageDialog; } }
+        internal static string FrameImageOptional { get { return IsKorean ? KoreanStrings.FrameImageOptional : EnglishStrings.FrameImageOptional; } }
+        internal static string SelectFrameImage { get { return IsKorean ? KoreanStrings.SelectFrameImage : EnglishStrings.SelectFrameImage; } }
+        internal static string ClearFrameImage { get { return IsKorean ? KoreanStrings.ClearFrameImage : EnglishStrings.ClearFrameImage; } }
+        internal static string SelectFrameImageDialog { get { return IsKorean ? KoreanStrings.SelectFrameImageDialog : EnglishStrings.SelectFrameImageDialog; } }
         internal static string FillDirection { get { return IsKorean ? KoreanStrings.FillDirection : EnglishStrings.FillDirection; } }
         internal static string HorizontalFill { get { return IsKorean ? KoreanStrings.HorizontalFill : EnglishStrings.HorizontalFill; } }
         internal static string VerticalFill { get { return IsKorean ? KoreanStrings.VerticalFill : EnglishStrings.VerticalFill; } }
@@ -122,6 +122,9 @@ namespace PlanetGauge
         internal static string IndependentGaugeValueColor { get { return IsKorean ? KoreanStrings.IndependentGaugeValueColor : EnglishStrings.IndependentGaugeValueColor; } }
         internal static string DisableHudHideAnimation { get { return IsKorean ? KoreanStrings.DisableHudHideAnimation : EnglishStrings.DisableHudHideAnimation; } }
         internal static string DisableResultsHudAnimation { get { return IsKorean ? KoreanStrings.DisableResultsHudAnimation : EnglishStrings.DisableResultsHudAnimation; } }
+        internal static string DisableResultsHudTransparency { get { return IsKorean ? KoreanStrings.DisableResultsHudTransparency : EnglishStrings.DisableResultsHudTransparency; } }
+        internal static string DisableCustomSkinTransparency { get { return IsKorean ? KoreanStrings.DisableCustomSkinTransparency : EnglishStrings.DisableCustomSkinTransparency; } }
+        internal static string ResultsTransparencyWarning { get { return IsKorean ? KoreanStrings.ResultsTransparencyWarning : EnglishStrings.ResultsTransparencyWarning; } }
         internal static string FontSettingsCategory { get { return IsKorean ? KoreanStrings.FontSettingsCategory : EnglishStrings.FontSettingsCategory; } }
         internal static string CurrentFontFile { get { return IsKorean ? KoreanStrings.CurrentFontFile : EnglishStrings.CurrentFontFile; } }
         internal static string CurrentFontDefaultName { get { return IsKorean ? KoreanStrings.CurrentFontDefaultName : EnglishStrings.CurrentFontDefaultName; } }
@@ -221,25 +224,28 @@ namespace PlanetGauge
         internal static string GaugeFrozen { get { return IsAttributeDisplayKorean ? KoreanStrings.GaugeFrozen : EnglishStrings.GaugeFrozen; } }
         internal static string GaugeEnabled { get { return IsKorean ? KoreanStrings.GaugeEnabled : EnglishStrings.GaugeEnabled; } }
         internal static string GaugeDisabled { get { return IsKorean ? KoreanStrings.GaugeDisabled : EnglishStrings.GaugeDisabled; } }
-        internal static string PngImage { get { return IsKorean ? KoreanStrings.PngImage : EnglishStrings.PngImage; } }
+        internal static string SupportedGaugeImages { get { return IsKorean ? KoreanStrings.SupportedGaugeImages : EnglishStrings.SupportedGaugeImages; } }
         internal static string FileSelectionFailed { get { return IsKorean ? KoreanStrings.FileSelectionFailed : EnglishStrings.FileSelectionFailed; } }
-        internal static string SelectHealthPngFirst { get { return IsKorean ? KoreanStrings.SelectHealthPngFirst : EnglishStrings.SelectHealthPngFirst; } }
+        internal static string SelectHealthImageFirst { get { return IsKorean ? KoreanStrings.SelectHealthImageFirst : EnglishStrings.SelectHealthImageFirst; } }
         internal static string SkinLoadsWhenEnabled { get { return IsKorean ? KoreanStrings.SkinLoadsWhenEnabled : EnglishStrings.SkinLoadsWhenEnabled; } }
         internal static string CustomSkinApplied { get { return IsKorean ? KoreanStrings.CustomSkinApplied : EnglishStrings.CustomSkinApplied; } }
         internal static string SkinApplyFailed { get { return IsKorean ? KoreanStrings.SkinApplyFailed : EnglishStrings.SkinApplyFailed; } }
         internal static string UsingDefaultSkin { get { return IsKorean ? KoreanStrings.UsingDefaultSkin : EnglishStrings.UsingDefaultSkin; } }
-        internal static string HealthPngAsset { get { return IsKorean ? KoreanStrings.HealthPngAsset : EnglishStrings.HealthPngAsset; } }
-        internal static string FramePngAsset { get { return IsKorean ? KoreanStrings.FramePngAsset : EnglishStrings.FramePngAsset; } }
+        internal static string HealthImageAsset { get { return IsKorean ? KoreanStrings.HealthImageAsset : EnglishStrings.HealthImageAsset; } }
+        internal static string FrameImageAsset { get { return IsKorean ? KoreanStrings.FrameImageAsset : EnglishStrings.FrameImageAsset; } }
         internal static string FileNotFound { get { return IsKorean ? KoreanStrings.FileNotFound : EnglishStrings.FileNotFound; } }
-        internal static string FileMustBePng { get { return IsKorean ? KoreanStrings.FileMustBePng : EnglishStrings.FileMustBePng; } }
+        internal static string FileMustBeSupportedImage { get { return IsKorean ? KoreanStrings.FileMustBeSupportedImage : EnglishStrings.FileMustBeSupportedImage; } }
         internal static string ImageVeryLarge { get { return IsKorean ? KoreanStrings.ImageVeryLarge : EnglishStrings.ImageVeryLarge; } }
         internal static string TextureConversionFailed { get { return IsKorean ? KoreanStrings.TextureConversionFailed : EnglishStrings.TextureConversionFailed; } }
         internal static string ImageFullyTransparent { get { return IsKorean ? KoreanStrings.ImageFullyTransparent : EnglishStrings.ImageFullyTransparent; } }
         internal static string LoadImageMethodMissing { get { return IsKorean ? KoreanStrings.LoadImageMethodMissing : EnglishStrings.LoadImageMethodMissing; } }
-        internal static string PngHeaderTooShort { get { return IsKorean ? KoreanStrings.PngHeaderTooShort : EnglishStrings.PngHeaderTooShort; } }
-        internal static string PngSignatureInvalid { get { return IsKorean ? KoreanStrings.PngSignatureInvalid : EnglishStrings.PngSignatureInvalid; } }
-        internal static string PngIhdrMissing { get { return IsKorean ? KoreanStrings.PngIhdrMissing : EnglishStrings.PngIhdrMissing; } }
-        internal static string PngDimensionsInvalid { get { return IsKorean ? KoreanStrings.PngDimensionsInvalid : EnglishStrings.PngDimensionsInvalid; } }
+        internal static string ImageHeaderTooShort { get { return IsKorean ? KoreanStrings.ImageHeaderTooShort : EnglishStrings.ImageHeaderTooShort; } }
+        internal static string ImageHeaderInvalid { get { return IsKorean ? KoreanStrings.ImageHeaderInvalid : EnglishStrings.ImageHeaderInvalid; } }
+        internal static string ImageDimensionsInvalid { get { return IsKorean ? KoreanStrings.ImageDimensionsInvalid : EnglishStrings.ImageDimensionsInvalid; } }
+        internal static string GifHeaderInvalid { get { return IsKorean ? KoreanStrings.GifHeaderInvalid : EnglishStrings.GifHeaderInvalid; } }
+        internal static string GifFrameCountInvalid { get { return IsKorean ? KoreanStrings.GifFrameCountInvalid : EnglishStrings.GifFrameCountInvalid; } }
+        internal static string GifAnimationTooLarge { get { return IsKorean ? KoreanStrings.GifAnimationTooLarge : EnglishStrings.GifAnimationTooLarge; } }
+        internal static string GifPixelsInvalid { get { return IsKorean ? KoreanStrings.GifPixelsInvalid : EnglishStrings.GifPixelsInvalid; } }
         internal static string RecoveryAmountNote { get { return IsKorean ? KoreanStrings.RecoveryAmountNote : EnglishStrings.RecoveryAmountNote; } }
         internal static string GaugeEventName { get { return IsKorean ? KoreanStrings.GaugeEventName : EnglishStrings.GaugeEventName; } }
         internal static string SkinEventName { get { return IsKorean ? KoreanStrings.SkinEventName : EnglishStrings.SkinEventName; } }
