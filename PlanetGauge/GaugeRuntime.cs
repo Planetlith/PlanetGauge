@@ -9,7 +9,7 @@ namespace PlanetGauge
         internal const float MaximumGauge = 100f;
         internal const float NoFailMinimumGauge = 0f;
         internal const float PerfectDelta = 0.1f;
-        internal const float XPlanetGaugePerfectDelta = -0.1f;
+        internal const float XPlanetGaugePerfectDelta = -0.2f;
         internal const float EarlyPerfectDelta = -0.8f;
         internal const float LatePerfectDelta = -0.8f;
         internal const float VeryEarlyDelta = -1.5f;

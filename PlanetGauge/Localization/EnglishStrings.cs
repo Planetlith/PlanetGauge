@@ -103,7 +103,7 @@ namespace PlanetGauge
         internal const string MapSettingsImportMapMismatchWarning = "The map does not match. Settings may behave unexpectedly.";
         internal const string XPlanetGaugeMode = "X-PlanetGauge mode";
         internal const string PlanetGaugeSettingsCategory = "PlanetGauge settings";
-        internal const string XPlanetGaugeModeRequirement = "Perfect± (± accuracy) reduces health by 0.1.\nWhen enabled in mod settings, it ignores the event setting.";
+        internal const string XPlanetGaugeModeRequirement = "Perfect± (± accuracy) reduces health by 0.2.\nWhen enabled in mod settings, it ignores the event setting.";
         internal const string SightreadMode = "Sightread mode";
         internal const string SightreadMode1Description = "SR-1: Increase 200%";
         internal const string SightreadMode2Description = "SR-2: Increase 200%, Decrease 50%";
@@ -212,7 +212,7 @@ namespace PlanetGauge
         internal const string ForceRecoveryCapLabel = "Force health cap";
         internal const string TargetTagLabel = "Target tag";
         internal const string AdjustJudgementDelta = "Adjust judgement delta";
-        internal const string DeltaAdjustNote = "Perfect delta adjustment only works with X-PlanetGauge!";
+        internal const string DeltaAdjustNote = "Perfect delta adjustment only works with X-PlanetGauge. The default is -0.2.";
         internal const string DeltaXPerfectLabel = "X-Perfect delta";
         internal const string DeltaPerfectLabel = "Perfect delta";
         internal const string DeltaEarlyLatePerfectLabel = "Early/Late Perfect delta";
