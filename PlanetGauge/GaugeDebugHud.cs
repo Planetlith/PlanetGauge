@@ -41,7 +41,7 @@ namespace PlanetGauge
             EnsureCreated();
             SetActive(true);
             GaugeHudFontManager.ApplyFont(text);
-            refreshRemaining -= Time.unscaledDeltaTime;
+            refreshRemaining -= GaugeClock.DeltaTime;
             if (refreshRemaining > 0f || text == null)
             {
                 return;

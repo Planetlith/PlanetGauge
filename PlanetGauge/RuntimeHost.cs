@@ -42,6 +42,17 @@ namespace PlanetGauge
             instance = null;
         }
 
+        /// <summary>메인 HUD Canvas. 호스트가 없으면 null이다.</summary>
+        internal static Canvas MainHudCanvas
+        {
+            get
+            {
+                return instance != null && instance.mainGaugeHud != null
+                    ? instance.mainGaugeHud.GetOrCreateCanvas()
+                    : null;
+            }
+        }
+
         internal static void ResetDebugVisibility()
         {
             if (instance != null && instance.debugHud != null)
@@ -58,9 +69,9 @@ namespace PlanetGauge
 
         private void Update()
         {
-            // ForceRecovery 표시 전환은 기존 HUD 색 전환과 같은 unscaled 시간축을 사용한다.
-            GaugeVisualTransitions.Tick(Time.unscaledDeltaTime);
-            GaugeHudVisibilityTransitions.Tick(Time.unscaledDeltaTime);
+            // HUD 전환은 GaugeClock(평소 unscaled 시간, 녹화 중에는 녹화기 시간)을 따른다.
+            GaugeVisualTransitions.Tick(GaugeClock.DeltaTime);
+            GaugeHudVisibilityTransitions.Tick(GaugeClock.DeltaTime);
 
             scnEditor editor = scnEditor.instance;
             if (editor != observedEditor)

@@ -132,7 +132,7 @@ namespace PlanetGauge
             SourceBytes = sourceBytes;
             animationFrames = frames;
             animationFrameDurations = frameDurations;
-            animationStartedAt = Time.unscaledTime;
+            animationStartedAt = GaugeClock.Time;
             if (frames != null && frameDurations != null && frames.Length > 1)
             {
                 float duration = 0f;

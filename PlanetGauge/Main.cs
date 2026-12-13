@@ -190,6 +190,7 @@ namespace PlanetGauge
             IsEnabled = false;
             EditorGaugeEnabled = false;
             sightreadGameplayLocked = false;
+            CaptureApi.ResetForDisable();
             ResetSessionState();
             RuntimeHost.DestroyHost();
             GaugeSkinManager.Dispose();

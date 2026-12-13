@@ -138,6 +138,27 @@ namespace PlanetGauge
             UpdateVisibility();
         }
 
+        /// <summary>
+        /// 외부 녹화기가 캡처 대상으로 등록할 HUD Canvas. 아직 없으면 만든다.
+        /// 새로 만든 Canvas는 숨겨 두고, 표시 여부는 다음 Update가 평소처럼 정한다.
+        /// </summary>
+        internal Canvas GetOrCreateCanvas()
+        {
+            bool existed = canvasObject != null;
+            EnsureCreated();
+            if (canvasObject == null)
+            {
+                return null;
+            }
+
+            if (!existed)
+            {
+                SetVisible(false);
+            }
+
+            return canvasObject.GetComponent<Canvas>();
+        }
+
         public void Dispose()
         {
             if (canvasObject != null)
@@ -442,7 +463,7 @@ namespace PlanetGauge
 
             transitionElapsed = Mathf.Min(
                 ColorTransitionDuration,
-                transitionElapsed + Time.unscaledDeltaTime);
+                transitionElapsed + GaugeClock.DeltaTime);
             float progress = ColorTransitionDuration <= 0f
                 ? 1f
                 : transitionElapsed / ColorTransitionDuration;
@@ -718,22 +739,34 @@ namespace PlanetGauge
                 return false;
             }
 
-            Canvas sourceCanvas = meterRect.GetComponentInParent<Canvas>();
-            Camera sourceCamera = sourceCanvas != null
-                && sourceCanvas.renderMode != RenderMode.ScreenSpaceOverlay
-                ? sourceCanvas.worldCamera
-                : null;
+            Camera sourceCamera = GetCanvasCamera(meterRect.GetComponentInParent<Canvas>());
+            // 평소 HUD Canvas는 ScreenSpaceOverlay라 null이다. 외부 녹화기가 Canvas를
+            // ScreenSpaceCamera로 바꾸면 그 카메라 기준으로 변환해야 화면 안에 배치된다.
+            Camera targetCamera = GetCanvasCamera(canvasObject != null ? canvasObject.GetComponent<Canvas>() : null);
+            Vector2 sourceSize = GetRenderTargetSize(sourceCamera);
+            Vector2 targetSize = GetRenderTargetSize(targetCamera);
+            bool rescale = sourceSize != targetSize
+                && sourceSize.x > 0f && sourceSize.y > 0f;
             meterRect.GetWorldCorners(meterWorldCorners);
             for (int index = 0; index < meterWorldCorners.Length; index++)
             {
                 Vector2 screenPoint = RectTransformUtility.WorldToScreenPoint(
                     sourceCamera,
                     meterWorldCorners[index]);
+                if (rescale)
+                {
+                    // 게임 창과 녹화 텍스처처럼 해상도가 다르면 화면 비율로 옮긴다.
+                    // 크기가 같으면 계산하지 않아 평소 결과를 그대로 유지한다.
+                    screenPoint = new Vector2(
+                        screenPoint.x / sourceSize.x * targetSize.x,
+                        screenPoint.y / sourceSize.y * targetSize.y);
+                }
+
                 Vector2 localPoint;
                 if (!RectTransformUtility.ScreenPointToLocalPointInRectangle(
                     canvasRect,
                     screenPoint,
-                    null,
+                    targetCamera,
                     out localPoint))
                 {
                     return false;
@@ -748,6 +781,22 @@ namespace PlanetGauge
                 && IsFinite(maximumX)
                 && IsFinite(maximumY)
                 && maximumX > minimumX;
+        }
+
+        private static Camera GetCanvasCamera(Canvas canvas)
+        {
+            return canvas != null && canvas.renderMode != RenderMode.ScreenSpaceOverlay
+                ? canvas.worldCamera
+                : null;
+        }
+
+        /// <summary>WorldToScreenPoint가 돌려주는 픽셀 좌표의 기준 크기(렌더 대상 전체).</summary>
+        private static Vector2 GetRenderTargetSize(Camera camera)
+        {
+            RenderTexture target = camera != null ? camera.targetTexture : null;
+            return target != null
+                ? new Vector2(target.width, target.height)
+                : new Vector2(Screen.width, Screen.height);
         }
 
         private static bool IsFinite(float value)

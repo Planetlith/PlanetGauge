@@ -131,7 +131,7 @@ namespace PlanetGauge
                 return;
             }
 
-            float animationTime = Time.unscaledTime;
+            float animationTime = GaugeClock.Time;
             skin.Health.UpdateAnimation(animationTime);
             if (skin.Frame != null)
             {
