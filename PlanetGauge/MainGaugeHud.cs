@@ -966,10 +966,10 @@ namespace PlanetGauge
                 + " " + FormatDeltaSlot(DeltaMissColorHex, GaugeRuntime.ComputeEffectiveDelta(HitMargin.FailMiss, settings, xPlanetGaugeActive));
         }
 
-        private static string FormatDeltaSlot(string colorHex, float value)
+        private static string FormatDeltaSlot(string colorHex, double value)
         {
             string formatted;
-            if (float.IsNaN(value) || float.IsInfinity(value) || Mathf.Approximately(value, 0f))
+            if (double.IsNaN(value) || double.IsInfinity(value) || Math.Abs(value) < 0.000001d)
             {
                 formatted = "0";
             }
@@ -1079,14 +1079,14 @@ namespace PlanetGauge
             float blindfoldAlpha = GaugeVisualTransitions.BlindfoldAlpha;
             bool fullyBlindfolded = blindfolded && blindfoldAlpha >= 0.999f;
             bool hideForceVisuals = blindfolded || customSkin;
-            float displayedCurrent = hideForceVisuals
+            double displayedCurrent = hideForceVisuals
                 ? GaugeRuntime.Current
                 : GaugeVisualTransitions.GetDisplayedCurrent();
             float normalizedValue = fullyBlindfolded
                 ? 1f
                 : GaugeRuntime.RecoveryMaximum <= 0f
                 ? 0f 
-                : displayedCurrent / GaugeRuntime.RecoveryMaximum;
+                : (float)(displayedCurrent / GaugeRuntime.RecoveryMaximum);
             gaugeGraphic.SetBlindfoldOpacity(blindfoldAlpha);
             gaugeGraphic.SetState(true, normalizedValue);
 
@@ -1127,7 +1127,7 @@ namespace PlanetGauge
                     GaugeHudVisibilityTransitions.GaugeBarAlpha * skinResultsAlpha);
             }
 
-            float displayValue = Mathf.Max(0f, GaugeRuntime.Current);
+            double displayValue = Math.Max(0d, GaugeRuntime.Current);
             PlanetGaugeSettings settings = Main.Settings;
             string formattedValue;
             if (GaugeRuntime.IsBlindfolded)
@@ -1142,7 +1142,7 @@ namespace PlanetGauge
                 }
                 else
                 {
-                    int rounded = Mathf.RoundToInt(displayValue);
+                    int rounded = Mathf.RoundToInt((float)displayValue);
                     if (GaugeRuntime.Current > 0f && rounded == 0)
                     {
                         rounded = 1;

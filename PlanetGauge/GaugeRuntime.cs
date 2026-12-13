@@ -29,10 +29,10 @@ namespace PlanetGauge
         private static int initialVfxScrubDepth;
         private static bool deferredHistoricalForceRecoveryCap;
         private static bool levelCompleted;
-        private static readonly float[] judgementTotals = new float[8];
-        private static float autoTotal;
+        private static readonly double[] judgementTotals = new double[8];
+        private static double autoTotal;
 
-        internal static float Current { get; private set; } = InitialGauge;
+        internal static double Current { get; private set; } = InitialGauge;
         internal static PlanetGaugeEventSettings EventSettings { get; private set; } = PlanetGaugeEventSettings.Default;
         internal static PlanetGaugeEventSettings EffectiveEventSettings
         {
@@ -75,7 +75,7 @@ namespace PlanetGauge
         internal static bool IsBlindfoldRevealed { get { return blindfoldRevealed; } }
         internal static int FailureRecoveryDepth { get { return failureRecoveryDepth; } }
         internal static int StyleRevision { get { return styleRevision; } }
-        internal static float AutoTotal { get { return autoTotal; } }
+        internal static double AutoTotal { get { return autoTotal; } }
         internal static float RecoveryMaximum
         {
             get
@@ -101,7 +101,7 @@ namespace PlanetGauge
             levelCompleted = false;
             EventSettings = PlanetGaugeEventSettings.Default;
             Array.Clear(judgementTotals, 0, judgementTotals.Length);
-            autoTotal = 0f;
+            autoTotal = 0d;
             GaugeVisualTransitions.Reset();
             GaugeHudVisibilityTransitions.Reset();
             PlanetGaugeConditionalEventRuntime.ResetSession();
@@ -280,7 +280,7 @@ namespace PlanetGauge
                 && recoveryCapEnabled
                 && Current > recoveryCapPercent)
             {
-                float beforeCap = Current;
+                double beforeCap = Current;
                 Current = recoveryCapPercent;
                 PlanetGaugeConditionalEventRuntime.OnGaugeChanged(
                     beforeCap,
@@ -292,13 +292,13 @@ namespace PlanetGauge
                 && command.AttributeMode == PlanetGaugeAttributeMode.ForceRecovery
                 && !(historicalEvent && command.RecoveryAmountPercent < 0f))
             {
-                float before = Current;
+                double before = Current;
                 bool shouldDie = ApplyForcedRecovery(
                     command.RecoveryAmountPercent,
                     command.AllowOverhealing);
                 try
                 {
-                    GaugeVisualTransitions.AddForceTransition(Current - before);
+                    GaugeVisualTransitions.AddForceTransition((float)(Current - before));
                 }
                 catch (Exception exception)
                 {
@@ -383,7 +383,7 @@ namespace PlanetGauge
                 return true;
             }
 
-            float delta;
+            double delta;
             return TryGetDelta(judgement, out delta) && ApplyDelta(delta, judgement, false);
         }
 
@@ -395,18 +395,18 @@ namespace PlanetGauge
             }
         }
 
-        internal static float GetJudgementTotal(HitMargin judgement)
+        internal static double GetJudgementTotal(HitMargin judgement)
         {
             int index = GetTotalIndex(judgement);
-            return index < 0 ? 0f : judgementTotals[index];
+            return index < 0 ? 0d : judgementTotals[index];
         }
 
-        private static bool ApplyDelta(float rawDelta, HitMargin judgement, bool automatic)
+        private static bool ApplyDelta(double rawDelta, HitMargin judgement, bool automatic)
         {
-            float delta = TransformDelta(rawDelta);
-            float previous = Current;
-            float next = delta > 0f
-                ? (Current >= RecoveryMaximum ? Current : Mathf.Min(RecoveryMaximum, Current + delta))
+            double delta = TransformDelta(rawDelta);
+            double previous = Current;
+            double next = delta > 0d
+                ? (Current >= RecoveryMaximum ? Current : Math.Min(RecoveryMaximum, Current + delta))
                 : Current + delta;
 
             scrController controller = scrController.instance;
@@ -417,7 +417,7 @@ namespace PlanetGauge
             }
             else if (controller != null && Main.IsActualNoFail(controller))
             {
-                Current = Mathf.Max(NoFailMinimumGauge, next);
+                Current = Math.Max(NoFailMinimumGauge, next);
                 frozen = true;
                 RevealBlindfold();
             }
@@ -429,7 +429,7 @@ namespace PlanetGauge
                 RevealBlindfold();
             }
 
-            float actual = Current - previous;
+            double actual = Current - previous;
             if (automatic)
             {
                 autoTotal += actual;
@@ -455,16 +455,16 @@ namespace PlanetGauge
                 return false;
             }
 
-            float previous = Current;
-            float delta = PlanetGaugeValueRules.SanitizeRecoveryAmount(amount);
-            if (Mathf.Approximately(delta, 0f))
+            double previous = Current;
+            double delta = PlanetGaugeValueRules.SanitizeRecoveryAmount(amount);
+            if (Mathf.Approximately((float)delta, 0f))
             {
                 return false;
             }
 
-            float maximum = GetForcedRecoveryMaximum(allowOverhealing);
-            float next = delta > 0f
-                ? (Current >= maximum ? Current : Mathf.Min(maximum, Current + delta))
+            double maximum = GetForcedRecoveryMaximum(allowOverhealing);
+            double next = delta > 0d
+                ? (Current >= maximum ? Current : Math.Min(maximum, Current + delta))
                 : Current + delta;
 
             scrController controller = scrController.instance;
@@ -480,7 +480,7 @@ namespace PlanetGauge
 
             if (controller != null && Main.IsActualNoFail(controller))
             {
-                Current = Mathf.Max(NoFailMinimumGauge, next);
+                Current = Math.Max(NoFailMinimumGauge, next);
                 frozen = true;
                 RevealBlindfold();
                 PlanetGaugeConditionalEventRuntime.OnGaugeChanged(
@@ -502,7 +502,7 @@ namespace PlanetGauge
 
         private static void ApplyProtectedFailureGaugeDeath(HitMargin judgement)
         {
-            float previous = Current;
+            double previous = Current;
             Current = 0f;
             frozen = true;
             RevealBlindfold();
@@ -523,31 +523,31 @@ namespace PlanetGauge
         {
             if (frozen)
             {
-                return Current;
+                return (float)Current;
             }
 
             float delta = PlanetGaugeValueRules.SanitizeRecoveryAmount(amount);
             if (Mathf.Approximately(delta, 0f))
             {
-                return Current;
+                return (float)Current;
             }
 
-            float maximum = GetForcedRecoveryMaximum(allowOverhealing);
-            float next = delta > 0f
-                ? (Current >= maximum ? Current : Mathf.Min(maximum, Current + delta))
+            double maximum = GetForcedRecoveryMaximum(allowOverhealing);
+            double next = delta > 0f
+                ? (Current >= maximum ? Current : Math.Min(maximum, Current + delta))
                 : Current + delta;
             if (next > 0f)
             {
-                return next;
+                return (float)next;
             }
 
             scrController controller = scrController.instance;
             return controller != null && Main.IsActualNoFail(controller)
-                ? Mathf.Max(NoFailMinimumGauge, next)
+                ? (float)Math.Max(NoFailMinimumGauge, next)
                 : 0f;
         }
 
-        private static float GetForcedRecoveryMaximum(bool allowOverhealing)
+        private static double GetForcedRecoveryMaximum(bool allowOverhealing)
         {
             if (EventSettings.RecoveryCapEnabled)
             {
@@ -605,21 +605,21 @@ namespace PlanetGauge
             }
         }
 
-        internal static float ComputeEffectiveDelta(
+        internal static double ComputeEffectiveDelta(
             HitMargin judgement,
             PlanetGaugeEventSettings settings,
             bool xPlanetGaugeActive)
         {
-            float rawDelta;
+            double rawDelta;
             if (!TryGetRawDelta(judgement, settings, xPlanetGaugeActive, out rawDelta))
             {
-                return 0f;
+                return 0d;
             }
 
             return TransformDeltaWithSettings(rawDelta, settings);
         }
 
-        private static bool TryGetDelta(HitMargin judgement, out float delta)
+        private static bool TryGetDelta(HitMargin judgement, out double delta)
         {
             return TryGetRawDelta(judgement, EffectiveEventSettings, IsXPlanetGaugeActive, out delta);
         }
@@ -628,7 +628,7 @@ namespace PlanetGauge
             HitMargin judgement,
             PlanetGaugeEventSettings settings,
             bool xPlanetGaugeActive,
-            out float delta)
+            out double delta)
         {
             bool custom = settings.CustomDeltasEnabled;
             PlanetGaugeJudgementDeltas customDeltas = settings.CustomDeltas;
@@ -653,23 +653,23 @@ namespace PlanetGauge
                 case HitMargin.TooEarly: delta = custom ? customDeltas.TooEarly : TooEarlyDelta; return true;
                 case HitMargin.FailMiss: delta = custom ? customDeltas.FailMiss : FailMissDelta; return true;
                 case HitMargin.FailOverload: delta = custom ? customDeltas.FailOverload : FailOverloadDelta; return true;
-                default: delta = 0f; return false;
+                default: delta = 0d; return false;
             }
         }
 
-        private static float TransformDelta(float delta)
+        private static double TransformDelta(double delta)
         {
             return TransformDeltaWithSettings(delta, EffectiveEventSettings);
         }
 
-        private static float TransformDeltaWithSettings(float delta, PlanetGaugeEventSettings settings)
+        private static double TransformDeltaWithSettings(double delta, PlanetGaugeEventSettings settings)
         {
-            if (delta > 0f)
+            if (delta > 0d)
             {
-                if (settings.RecoveryBlocked) return 0f;
-                return settings.RecoveryRate.Enabled ? delta * settings.RecoveryRate.Percent / 100f : delta;
+                if (settings.RecoveryBlocked) return 0d;
+                return settings.RecoveryRate.Enabled ? delta * settings.RecoveryRate.Percent / 100d : delta;
             }
-            return delta < 0f && settings.DamageRate.Enabled ? delta * settings.DamageRate.Percent / 100f : delta;
+            return delta < 0d && settings.DamageRate.Enabled ? delta * settings.DamageRate.Percent / 100d : delta;
         }
 
         private static int GetTotalIndex(HitMargin judgement)

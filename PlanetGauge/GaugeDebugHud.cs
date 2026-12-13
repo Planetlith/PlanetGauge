@@ -168,7 +168,7 @@ namespace PlanetGauge
             {
                 float skinProgress = GaugeRuntime.RecoveryMaximum <= 0f
                     ? 0f
-                    : Mathf.Clamp01(GaugeRuntime.Current / GaugeRuntime.RecoveryMaximum);
+                    : Mathf.Clamp01((float)(GaugeRuntime.Current / GaugeRuntime.RecoveryMaximum));
                 builder.AppendLine(LocalizedStrings.Format(
                     LocalizedStrings.DebugSkinProgressLine,
                     Format(skinProgress),
@@ -264,12 +264,12 @@ namespace PlanetGauge
                 .Append(FormatSigned(GaugeRuntime.GetJudgementTotal(judgement))).AppendLine();
         }
 
-        private static string Format(float value)
+        private static string Format(double value)
         {
             return value.ToString("0.###", CultureInfo.InvariantCulture);
         }
 
-        private static string FormatSigned(float value)
+        private static string FormatSigned(double value)
         {
             return value.ToString("+0.###;-0.###;0", CultureInfo.InvariantCulture);
         }

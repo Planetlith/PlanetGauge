@@ -14,7 +14,6 @@ namespace PlanetGauge
         internal const string ModId = "PlanetGauge";
 
         private static Harmony harmony;
-        private static bool registeredWithGame;
         private static int temporaryMissRecoveryDepth;
         private static bool sightreadGameplayLocked;
         private static UnityModManager.ModEntry currentModEntry;
@@ -46,6 +45,14 @@ namespace PlanetGauge
             Logger = modEntry.Logger;
             currentModEntry = modEntry;
             ModDirectory = modEntry.Path;
+            try
+            {
+                ADOStartup.ModWasAdded(modEntry.Info.Id);
+            }
+            catch (Exception exception)
+            {
+                LogException("ADOFAI에 모드 ID를 등록하지 못했습니다.", exception);
+            }
             Settings = UnityModManager.ModSettings.Load<PlanetGaugeSettings>(modEntry)
                 ?? new PlanetGaugeSettings();
             SightreadMode = 0;
@@ -140,11 +147,6 @@ namespace PlanetGauge
                     Logger.Log("PlanetGauge 커스텀 이벤트를 즉시 등록했습니다.");
                 }
 
-                if (!registeredWithGame)
-                {
-                    ADOStartup.ModWasAdded(ModId);
-                    registeredWithGame = true;
-                }
             }
             catch
             {
@@ -258,6 +260,10 @@ namespace PlanetGauge
                 typeof(RDUtils),
                 nameof(RDUtils.IsNoneConditionalTag),
                 new[] { typeof(string) });
+            RequireMethod(
+                typeof(RDEditorUtils),
+                nameof(RDEditorUtils.CheckModsDependency),
+                new[] { typeof(object[]) });
 
             if (AccessTools.Method(typeof(scrDecorationManager), "LateUpdate") == null)
             {

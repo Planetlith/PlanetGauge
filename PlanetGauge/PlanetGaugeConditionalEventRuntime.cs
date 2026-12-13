@@ -158,15 +158,15 @@ namespace PlanetGauge
         }
 
         internal static bool DidCrossThreshold(
-            float previous,
-            float current,
+            double previous,
+            double current,
             PlanetGaugeConditionalDirection direction,
             float threshold)
         {
-            if (float.IsNaN(previous)
-                || float.IsInfinity(previous)
-                || float.IsNaN(current)
-                || float.IsInfinity(current))
+            if (double.IsNaN(previous)
+                || double.IsInfinity(previous)
+                || double.IsNaN(current)
+                || double.IsInfinity(current))
             {
                 return false;
             }
@@ -282,16 +282,18 @@ namespace PlanetGauge
             RebuildTagIndex(floors, events, true);
         }
 
-        internal static void OnGaugeChanged(float previous, float current, bool isInitialVfxScrub)
+        internal static void OnGaugeChanged(double previous, double current, bool isInitialVfxScrub)
         {
             if (activeRules.Count == 0
                 || isInitialVfxScrub
                 || triggerDepth >= MaxTriggerDepth
-                || float.IsNaN(previous)
-                || float.IsInfinity(previous)
-                || float.IsNaN(current)
-                || float.IsInfinity(current)
-                || Mathf.Approximately(previous, current))
+                || double.IsNaN(previous)
+                || double.IsInfinity(previous)
+                || double.IsNaN(current)
+                || double.IsInfinity(current)
+                || Math.Abs(current - previous) < Math.Max(
+                    0.000001d * Math.Max(Math.Abs(previous), Math.Abs(current)),
+                    float.Epsilon * 8d))
             {
                 return;
             }

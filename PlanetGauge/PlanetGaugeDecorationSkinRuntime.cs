@@ -110,7 +110,7 @@ namespace PlanetGauge
                 float maximum = GaugeRuntime.RecoveryMaximum;
                 return maximum <= 0f
                     ? 0f
-                    : Mathf.Clamp01(GaugeRuntime.Current / maximum);
+                    : Mathf.Clamp01((float)(GaugeRuntime.Current / maximum));
             }
         }
 

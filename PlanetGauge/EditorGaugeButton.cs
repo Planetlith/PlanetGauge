@@ -139,7 +139,7 @@ namespace PlanetGauge
                 ? 1f
                 : GaugeRuntime.MaximumGauge <= 0f
                 ? 0f
-                : GaugeRuntime.Current / GaugeRuntime.MaximumGauge;
+                : (float)(GaugeRuntime.Current / GaugeRuntime.MaximumGauge);
             bool xPlanetGaugeActive = GaugeRuntime.IsXPlanetGaugeActive;
             gaugeGraphic.SetStyle(
                 BorderColor,

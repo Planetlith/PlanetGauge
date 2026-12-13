@@ -267,6 +267,7 @@ namespace PlanetGauge
             for (int index = 0; index < warningSegments.Count; index++)
             {
                 AddOverlaySegment(vertexHelper, innerRect, warningSegments[index]);
+                AddWarningBoundary(vertexHelper, innerRect, warningSegments[index]);
             }
 
             if (blindfoldOpacity > 0f)
@@ -332,6 +333,48 @@ namespace PlanetGauge
             vertexHelper.AddTriangle(first, first + 2, first + 3);
             vertexHelper.AddTriangle(first, first + 3, first + 4);
             vertexHelper.AddTriangle(first, first + 4, first + 5);
+        }
+
+        private void AddWarningBoundary(
+            VertexHelper vertexHelper,
+            Rect innerRect,
+            GaugeOverlaySegment segment)
+        {
+            // Mark the point where the warning preview separates from current health.
+            // This also makes the narrow fill-edge seam pulse with the warning color.
+            float halfWidth = Mathf.Max(1f, chamferSize * 0.5f);
+            Color32 color = ApplyOpacity(segment.Color, overlayOpacity);
+            Rect marker;
+            if (overlayVertical)
+            {
+                float y = Mathf.Lerp(innerRect.yMin, innerRect.yMax, Mathf.Clamp01(segment.Start));
+                float yMin = Mathf.Max(innerRect.yMin, y - halfWidth);
+                float yMax = Mathf.Min(innerRect.yMax, y + halfWidth);
+                marker = new Rect(innerRect.xMin, yMin, innerRect.width, yMax - yMin);
+            }
+            else
+            {
+                float x = Mathf.Lerp(innerRect.xMin, innerRect.xMax, Mathf.Clamp01(segment.Start));
+                float xMin = Mathf.Max(innerRect.xMin, x - halfWidth);
+                float xMax = Mathf.Min(innerRect.xMax, x + halfWidth);
+                marker = new Rect(xMin, innerRect.yMin, xMax - xMin, innerRect.height);
+            }
+
+            if (marker.width <= 0f || marker.height <= 0f)
+            {
+                return;
+            }
+
+            AddQuad(
+                vertexHelper,
+                new Vector2(marker.xMin, marker.yMin),
+                new Vector2(marker.xMin, marker.yMax),
+                new Vector2(marker.xMax, marker.yMax),
+                new Vector2(marker.xMax, marker.yMin),
+                color,
+                color,
+                color,
+                color);
         }
 
         private static bool SegmentsEqual(GaugeOverlaySegment left, GaugeOverlaySegment right)

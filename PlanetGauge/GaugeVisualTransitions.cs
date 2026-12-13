@@ -179,7 +179,7 @@ namespace PlanetGauge
             forceTransitionActive = true;
         }
 
-        internal static float GetDisplayedCurrent()
+        internal static double GetDisplayedCurrent()
         {
             return GaugeRuntime.Current + GetRemainingOffset();
         }
@@ -194,9 +194,9 @@ namespace PlanetGauge
             }
 
             float maximum = Mathf.Max(0.1f, GaugeRuntime.RecoveryMaximum);
-            float displayed = GaugeRuntime.Current + remainingOffset;
+            float displayed = (float)GaugeRuntime.Current + remainingOffset;
             segment = new GaugeOverlaySegment(
-                GaugeRuntime.Current / maximum,
+                (float)(GaugeRuntime.Current / maximum),
                 displayed / maximum,
                 remainingOffset > 0f ? DamageColor : RecoveryColor);
             return segment.End - segment.Start > 0.00001f;
@@ -223,7 +223,7 @@ namespace PlanetGauge
                 float predicted = GaugeRuntime.PreviewForcedRecovery(
                     warning.Amount,
                     warning.AllowOverhealing);
-                if (Mathf.Approximately(predicted, GaugeRuntime.Current))
+                if (Mathf.Approximately(predicted, (float)GaugeRuntime.Current))
                 {
                     continue;
                 }
@@ -236,7 +236,7 @@ namespace PlanetGauge
                 Color32 target = warning.Amount < 0f ? DamageColor : RecoveryColor;
                 Color32 color = Color32.Lerp(WarningBaseColor, target, intensity);
                 GaugeOverlaySegment segment = new GaugeOverlaySegment(
-                    GaugeRuntime.Current / maximum,
+                    (float)(GaugeRuntime.Current / maximum),
                     predicted / maximum,
                     color);
                 if (segment.End - segment.Start > 0.00001f)
