@@ -723,15 +723,12 @@ namespace PlanetGauge
             {
                 int width = texture.width;
                 int height = texture.height;
-                Color32[] pixels;
-                try
-                {
-                    pixels = texture.GetPixels32();
-                }
-                catch (UnityException)
-                {
-                    pixels = ReadPixelsThroughGpu(texture);
-                }
+                // 게임(TextureManager)은 장식 텍스처를 불러온 뒤 makeNoLongerReadable로 CPU 사본을 버린다.
+                // 이때 GetPixels32는 UnityException이 아니라 ArgumentException을 던지므로
+                // 예외 종류에 기대지 않고 isReadable로 경로를 고른다.
+                Color32[] pixels = texture.isReadable
+                    ? texture.GetPixels32()
+                    : ReadPixelsThroughGpu(texture);
 
                 if (pixels == null || pixels.LongLength != (long)width * height)
                 {
