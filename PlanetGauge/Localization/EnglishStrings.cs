@@ -1,4 +1,4 @@
-namespace PlanetGauge
+﻿namespace PlanetGauge
 {
     internal static class EnglishStrings
     {
@@ -166,16 +166,12 @@ namespace PlanetGauge
         internal const string FrameImageAsset = "Frame image";
         internal const string FileNotFound = "{0} file was not found.";
         internal const string FileMustBeSupportedImage = "{0} must be a PNG, JPG, JPEG, or GIF file.";
-        internal const string ImageVeryLarge = "{0} is very large ({1}x{2}, file {3} MiB, RGBA {4} MiB). Memory usage may increase significantly.";
         internal const string TextureConversionFailed = "Could not convert {0} to a Unity Texture2D.";
         internal const string ImageFullyTransparent = "{0} is fully transparent.";
         internal const string LoadImageMethodMissing = "UnityEngine.ImageConversion.LoadImage(Texture2D, byte[], bool) was not found.";
-        internal const string ImageHeaderTooShort = "The image header is too short.";
-        internal const string ImageHeaderInvalid = "The image header is invalid or does not match its file extension.";
         internal const string ImageDimensionsInvalid = "The image dimensions are invalid.";
         internal const string GifHeaderInvalid = "The GIF header is invalid.";
         internal const string GifFrameCountInvalid = "The GIF frame count is invalid or exceeds the supported limit of 600.";
-        internal const string GifAnimationTooLarge = "The GIF animation is too large to load safely (maximum decoded frame data: 64 MiB).";
         internal const string GifPixelsInvalid = "The GIF frame pixel data is invalid.";
 
         internal const string RecoveryAmountNote = "A negative value decreases health.";

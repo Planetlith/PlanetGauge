@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
@@ -35,6 +35,41 @@ namespace PlanetGauge
         {
             return "X=" + MinX + ".." + MaxX
                 + " Y=" + MinY + ".." + MaxY;
+        }
+
+        /// <summary>
+        /// 모든 프레임에서 알파가 0이 아닌 픽셀을 감싸는 영역. 게이지 스킨(PNG/GIF)과 장식 스킨이 공유한다.
+        /// 완전히 투명하면 false.
+        /// </summary>
+        internal static bool TryFind(Color32[][] frames, int width, int height, out GaugeSkinPixelBounds bounds)
+        {
+            int minX = width;
+            int minY = height;
+            int maxX = -1;
+            int maxY = -1;
+            for (int frameIndex = 0; frameIndex < frames.Length; frameIndex++)
+            {
+                Color32[] pixels = frames[frameIndex];
+                for (int y = 0; y < height; y++)
+                {
+                    int row = y * width;
+                    for (int x = 0; x < width; x++)
+                    {
+                        if (pixels[row + x].a == 0)
+                        {
+                            continue;
+                        }
+
+                        if (x < minX) minX = x;
+                        if (x > maxX) maxX = x;
+                        if (y < minY) minY = y;
+                        if (y > maxY) maxY = y;
+                    }
+                }
+            }
+
+            bounds = new GaugeSkinPixelBounds(minX, minY, maxX, maxY);
+            return maxX >= minX && maxY >= minY;
         }
     }
 
@@ -223,9 +258,6 @@ namespace PlanetGauge
             UsingDefaultSkin
         }
 
-        private const long LargeFileBytes = 32L * 1024L * 1024L;
-        private const int LargeDimension = 4096;
-        private const long LargeDecodedBytes = 64L * 1024L * 1024L;
 
         private enum ImageFormat
         {
@@ -243,13 +275,6 @@ namespace PlanetGauge
         internal static GaugeSkinAsset Current { get { return current; } }
         internal static int Revision { get { return revision; } }
         internal static string LastMessage { get { return GetLastMessage(); } }
-        internal static string LastWarning { get; private set; }
-
-        internal static void OnLanguageChanged()
-        {
-            // 경고는 여러 이미지의 측정값을 합친 일회성 문자열이므로 이전 언어 문구를 남기지 않는다.
-            LastWarning = null;
-        }
 
         internal static string PickImage(string currentPath, string title)
         {
@@ -287,14 +312,12 @@ namespace PlanetGauge
             if (settings == null || string.IsNullOrWhiteSpace(settings.HealthSkinImagePath))
             {
                 SetLastMessage(MessageKind.SelectHealthImageFirst);
-                LastWarning = null;
                 return false;
             }
             if (!Main.IsEnabled)
             {
                 settings.CustomGaugeSkinEnabled = true;
                 SetLastMessage(MessageKind.SkinLoadsWhenEnabled);
-                LastWarning = null;
                 return true;
             }
 
@@ -302,17 +325,10 @@ namespace PlanetGauge
             GaugeSkinTexture frame = null;
             try
             {
-                List<string> warnings = new List<string>();
-                health = LoadTexture(
-                    settings.HealthSkinImagePath,
-                    LocalizedStrings.HealthImageAsset,
-                    warnings);
+                health = LoadTexture(settings.HealthSkinImagePath, LocalizedStrings.HealthImageAsset);
                 if (!string.IsNullOrWhiteSpace(settings.FrameSkinImagePath))
                 {
-                    frame = LoadTexture(
-                        settings.FrameSkinImagePath,
-                        LocalizedStrings.FrameImageAsset,
-                        warnings);
+                    frame = LoadTexture(settings.FrameSkinImagePath, LocalizedStrings.FrameImageAsset);
                 }
 
                 GaugeSkinAsset next = new GaugeSkinAsset(
@@ -327,7 +343,6 @@ namespace PlanetGauge
                 revision++;
                 settings.CustomGaugeSkinEnabled = true;
                 SetLastMessage(MessageKind.CustomSkinApplied);
-                LastWarning = warnings.Count == 0 ? null : string.Join("\n", warnings.ToArray());
                 if (previous != null)
                 {
                     previous.Dispose();
@@ -347,7 +362,6 @@ namespace PlanetGauge
                 }
 
                 SetLastMessage(MessageKind.SkinApplyFailed, exception.Message);
-                LastWarning = null;
                 if (logFailure)
                 {
                     Main.LogException("커스텀 게이지 스킨을 적용하지 못했습니다.", exception);
@@ -374,7 +388,6 @@ namespace PlanetGauge
                 settings.CustomGaugeSkinEnabled = false;
             }
             SetLastMessage(MessageKind.UsingDefaultSkin);
-            LastWarning = null;
             if (previous != null)
             {
                 previous.Dispose();
@@ -447,10 +460,7 @@ namespace PlanetGauge
             }
         }
 
-        private static GaugeSkinTexture LoadTexture(
-            string path,
-            string label,
-            List<string> warnings)
+        private static GaugeSkinTexture LoadTexture(string path, string label)
         {
             string fullPath = Path.GetFullPath(path);
             if (!File.Exists(fullPath))
@@ -463,39 +473,21 @@ namespace PlanetGauge
             ImageFormat format = GetImageFormat(fullPath, label);
 
             byte[] bytes = File.ReadAllBytes(fullPath);
-            int headerWidth;
-            int headerHeight;
-            ReadImageHeader(format, bytes, out headerWidth, out headerHeight);
-
             if (format == ImageFormat.Gif)
             {
                 GaugeSkinGifFrames gif = GaugeSkinGifDecoder.Decode(bytes);
-                if (gif.Width != headerWidth || gif.Height != headerHeight)
-                {
-                    throw new InvalidDataException(LocalizedStrings.GifHeaderInvalid);
-                }
-
-                long decodedBytes = EstimateDecodedBytes(headerWidth, headerHeight, gif.Frames.Length);
-                AddLargeImageWarning(
-                    warnings,
-                    label,
-                    headerWidth,
-                    headerHeight,
-                    bytes.LongLength,
-                    decodedBytes);
-
                 Texture2D gifTexture = null;
                 try
                 {
-                    gifTexture = CreateTexture(label, headerWidth, headerHeight);
+                    gifTexture = CreateTexture(label, gif.Width, gif.Height);
                     gifTexture.SetPixels32(gif.Frames[0]);
                     gifTexture.wrapMode = TextureWrapMode.Clamp;
                     gifTexture.filterMode = FilterMode.Bilinear;
 
                     GaugeSkinPixelBounds gifBounds = FindAlphaBounds(
                         gif.Frames,
-                        headerWidth,
-                        headerHeight,
+                        gif.Width,
+                        gif.Height,
                         label);
                     Color32[][] animationFrames = gif.Frames.Length > 1
                         ? gif.Frames
@@ -520,19 +512,11 @@ namespace PlanetGauge
                 }
             }
 
-            long staticDecodedBytes = EstimateDecodedBytes(headerWidth, headerHeight, 1);
-            AddLargeImageWarning(
-                warnings,
-                label,
-                headerWidth,
-                headerHeight,
-                bytes.LongLength,
-                staticDecodedBytes);
-
             Texture2D texture = null;
             try
             {
-                texture = CreateTexture(label, headerWidth, headerHeight);
+                // LoadImage가 실제 크기로 텍스처를 다시 잡는다. 헤더가 확장자와 다르면 여기서 실패한다.
+                texture = CreateTexture(label, 2, 2);
                 if (!LoadUnityImage(texture, bytes))
                 {
                     throw new InvalidDataException(LocalizedStrings.Format(
@@ -573,75 +557,13 @@ namespace PlanetGauge
             return texture;
         }
 
-        private static void AddLargeImageWarning(
-            List<string> warnings,
-            string label,
-            int width,
-            int height,
-            long sourceBytes,
-            long decodedBytes)
-        {
-            if (width > LargeDimension
-                || height > LargeDimension
-                || sourceBytes > LargeFileBytes
-                || decodedBytes > LargeDecodedBytes)
-            {
-                warnings.Add(LocalizedStrings.Format(
-                    LocalizedStrings.ImageVeryLarge,
-                    label,
-                    width,
-                    height,
-                    FormatMiB(sourceBytes),
-                    FormatMiB(decodedBytes)));
-            }
-        }
-
-        private static long EstimateDecodedBytes(int width, int height, int frameCount)
-        {
-            long pixels = (long)width * height;
-            if (pixels <= 0 || frameCount <= 0 || pixels > long.MaxValue / 4L / frameCount)
-            {
-                return long.MaxValue;
-            }
-
-            return pixels * 4L * frameCount;
-        }
-
         private static GaugeSkinPixelBounds FindAlphaBounds(
             Color32[] pixels,
             int width,
             int height,
             string label)
         {
-            int minX = width;
-            int minY = height;
-            int maxX = -1;
-            int maxY = -1;
-            for (int y = 0; y < height; y++)
-            {
-                int row = y * width;
-                for (int x = 0; x < width; x++)
-                {
-                    if (pixels[row + x].a == 0)
-                    {
-                        continue;
-                    }
-
-                    minX = Mathf.Min(minX, x);
-                    minY = Mathf.Min(minY, y);
-                    maxX = Mathf.Max(maxX, x);
-                    maxY = Mathf.Max(maxY, y);
-                }
-            }
-
-            if (maxX < minX || maxY < minY)
-            {
-                throw new InvalidDataException(LocalizedStrings.Format(
-                    LocalizedStrings.ImageFullyTransparent,
-                    label));
-            }
-
-            return new GaugeSkinPixelBounds(minX, minY, maxX, maxY);
+            return FindAlphaBounds(new[] { pixels }, width, height, label);
         }
 
         private static GaugeSkinPixelBounds FindAlphaBounds(
@@ -650,41 +572,16 @@ namespace PlanetGauge
             int height,
             string label)
         {
-            int minX = width;
-            int minY = height;
-            int maxX = -1;
-            int maxY = -1;
-            for (int frameIndex = 0; frameIndex < frames.Length; frameIndex++)
-            {
-                Color32[] pixels = frames[frameIndex];
-                for (int y = 0; y < height; y++)
-                {
-                    int row = y * width;
-                    for (int x = 0; x < width; x++)
-                    {
-                        if (pixels[row + x].a == 0)
-                        {
-                            continue;
-                        }
-
-                        minX = Mathf.Min(minX, x);
-                        minY = Mathf.Min(minY, y);
-                        maxX = Mathf.Max(maxX, x);
-                        maxY = Mathf.Max(maxY, y);
-                    }
-                }
-            }
-
-            if (maxX < minX || maxY < minY)
+            GaugeSkinPixelBounds bounds;
+            if (!GaugeSkinPixelBounds.TryFind(frames, width, height, out bounds))
             {
                 throw new InvalidDataException(LocalizedStrings.Format(
                     LocalizedStrings.ImageFullyTransparent,
                     label));
             }
 
-            return new GaugeSkinPixelBounds(minX, minY, maxX, maxY);
+            return bounds;
         }
-
         internal static bool LoadPng(Texture2D texture, byte[] bytes)
         {
             return LoadUnityImage(texture, bytes);
@@ -734,179 +631,6 @@ namespace PlanetGauge
 
             throw new InvalidDataException(
                 LocalizedStrings.Format(LocalizedStrings.FileMustBeSupportedImage, label));
-        }
-
-        private static void ReadImageHeader(
-            ImageFormat format,
-            byte[] bytes,
-            out int width,
-            out int height)
-        {
-            switch (format)
-            {
-                case ImageFormat.Png:
-                    ReadPngHeader(bytes, out width, out height);
-                    return;
-                case ImageFormat.Jpeg:
-                    ReadJpegHeader(bytes, out width, out height);
-                    return;
-                case ImageFormat.Gif:
-                    ReadGifHeader(bytes, out width, out height);
-                    return;
-                default:
-                    throw new InvalidDataException(LocalizedStrings.ImageHeaderInvalid);
-            }
-        }
-
-        private static void ReadPngHeader(byte[] bytes, out int width, out int height)
-        {
-            byte[] signature = { 137, 80, 78, 71, 13, 10, 26, 10 };
-            if (bytes == null || bytes.Length < 24)
-            {
-                throw new InvalidDataException(LocalizedStrings.ImageHeaderTooShort);
-            }
-            for (int index = 0; index < signature.Length; index++)
-            {
-                if (bytes[index] != signature[index])
-                {
-                    throw new InvalidDataException(LocalizedStrings.ImageHeaderInvalid);
-                }
-            }
-            if (bytes[12] != (byte)'I'
-                || bytes[13] != (byte)'H'
-                || bytes[14] != (byte)'D'
-                || bytes[15] != (byte)'R')
-            {
-                throw new InvalidDataException(LocalizedStrings.ImageHeaderInvalid);
-            }
-
-            uint rawWidth = ReadUInt32BigEndian(bytes, 16);
-            uint rawHeight = ReadUInt32BigEndian(bytes, 20);
-            if (rawWidth == 0 || rawHeight == 0 || rawWidth > int.MaxValue || rawHeight > int.MaxValue)
-            {
-                throw new InvalidDataException(LocalizedStrings.ImageDimensionsInvalid);
-            }
-            width = (int)rawWidth;
-            height = (int)rawHeight;
-        }
-
-        private static void ReadGifHeader(byte[] bytes, out int width, out int height)
-        {
-            if (!GaugeSkinGifDecoder.HasGifSignature(bytes) || bytes.Length < 10)
-            {
-                throw new InvalidDataException(LocalizedStrings.GifHeaderInvalid);
-            }
-
-            width = bytes[6] | (bytes[7] << 8);
-            height = bytes[8] | (bytes[9] << 8);
-            if (width <= 0 || height <= 0)
-            {
-                throw new InvalidDataException(LocalizedStrings.ImageDimensionsInvalid);
-            }
-        }
-
-        private static void ReadJpegHeader(byte[] bytes, out int width, out int height)
-        {
-            width = 0;
-            height = 0;
-            if (bytes == null || bytes.Length < 4
-                || bytes[0] != 0xff || bytes[1] != 0xd8)
-            {
-                throw new InvalidDataException(LocalizedStrings.ImageHeaderInvalid);
-            }
-
-            int offset = 2;
-            while (offset < bytes.Length)
-            {
-                while (offset < bytes.Length && bytes[offset] == 0xff)
-                {
-                    offset++;
-                }
-                if (offset >= bytes.Length)
-                {
-                    break;
-                }
-
-                byte marker = bytes[offset++];
-                if (marker == 0xd9 || marker == 0xda)
-                {
-                    break;
-                }
-                if (marker == 0x01 || (marker >= 0xd0 && marker <= 0xd8))
-                {
-                    continue;
-                }
-                if (offset + 2 > bytes.Length)
-                {
-                    break;
-                }
-
-                int segmentLength = ReadUInt16BigEndian(bytes, offset);
-                if (segmentLength < 2 || offset + segmentLength > bytes.Length)
-                {
-                    break;
-                }
-
-                if (IsJpegStartOfFrame(marker))
-                {
-                    if (segmentLength < 7)
-                    {
-                        break;
-                    }
-                    height = ReadUInt16BigEndian(bytes, offset + 3);
-                    width = ReadUInt16BigEndian(bytes, offset + 5);
-                    if (width <= 0 || height <= 0)
-                    {
-                        throw new InvalidDataException(LocalizedStrings.ImageDimensionsInvalid);
-                    }
-                    return;
-                }
-
-                offset += segmentLength;
-            }
-
-            throw new InvalidDataException(LocalizedStrings.ImageHeaderInvalid);
-        }
-
-        private static bool IsJpegStartOfFrame(byte marker)
-        {
-            switch (marker)
-            {
-                case 0xc0:
-                case 0xc1:
-                case 0xc2:
-                case 0xc3:
-                case 0xc5:
-                case 0xc6:
-                case 0xc7:
-                case 0xc9:
-                case 0xca:
-                case 0xcb:
-                case 0xcd:
-                case 0xce:
-                case 0xcf:
-                    return true;
-                default:
-                    return false;
-            }
-        }
-
-        private static int ReadUInt16BigEndian(byte[] bytes, int offset)
-        {
-            return (bytes[offset] << 8) | bytes[offset + 1];
-        }
-
-        private static uint ReadUInt32BigEndian(byte[] bytes, int offset)
-        {
-            return ((uint)bytes[offset] << 24)
-                | ((uint)bytes[offset + 1] << 16)
-                | ((uint)bytes[offset + 2] << 8)
-                | bytes[offset + 3];
-        }
-
-        private static string FormatMiB(long bytes)
-        {
-            return (bytes / (1024d * 1024d)).ToString("0.##", CultureInfo.InvariantCulture);
         }
     }
 }

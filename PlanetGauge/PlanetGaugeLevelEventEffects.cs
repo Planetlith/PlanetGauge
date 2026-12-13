@@ -1,11 +1,5 @@
 using System;
-using System.Collections.Generic;
-using System.IO;
-using System.Reflection;
 using ADOFAI;
-using ADOFAI.LevelEditor.Controls;
-using HarmonyLib;
-using UnityEngine;
 
 namespace PlanetGauge
 {
@@ -23,10 +17,8 @@ namespace PlanetGauge
                 mode = PlanetGaugeAttributeMode.Normal;
             }
 
-            float multiplier = PlanetGaugeValueRules.SanitizeMultiplier(
-                levelEvent.Get<float>(PlanetGaugeLevelEventRegistry.MultiplierPercentKey, 100f));
-            float recoveryAmount = PlanetGaugeValueRules.SanitizeRecoveryAmount(
-                levelEvent.Get<float>(PlanetGaugeLevelEventRegistry.RecoveryAmountPercentKey, 0f));
+            float multiplier = PlanetGaugeFloatRules.Multiplier.Read(levelEvent);
+            float recoveryAmount = PlanetGaugeFloatRules.RecoveryAmount.Read(levelEvent);
             bool allowOverhealing = levelEvent.Get<bool>(
                 PlanetGaugeLevelEventRegistry.AllowOverhealingKey,
                 false);
@@ -36,8 +28,7 @@ namespace PlanetGauge
             bool recoveryCapEnabled = levelEvent.Get<bool>(
                 PlanetGaugeLevelEventRegistry.RecoveryCapEnabledKey,
                 false);
-            float recoveryCap = PlanetGaugeValueRules.SanitizeRecoveryCap(
-                levelEvent.Get<float>(PlanetGaugeLevelEventRegistry.RecoveryCapPercentKey, 100f));
+            float recoveryCap = PlanetGaugeFloatRules.RecoveryCap.Read(levelEvent);
             bool forceRecoveryCap = levelEvent.Get<bool>(
                 PlanetGaugeLevelEventRegistry.ForceRecoveryCapKey,
                 true);
@@ -68,14 +59,7 @@ namespace PlanetGauge
             bool disableHudHideAnimation = levelEvent.Get<bool>(
                 PlanetGaugeLevelEventRegistry.DisableHudHideAnimationKey,
                 false);
-            PlanetGaugeJudgementDeltas judgementDeltas = new PlanetGaugeJudgementDeltas(
-                levelEvent.Get<float>(PlanetGaugeLevelEventRegistry.DeltaXPerfectKey, GaugeRuntime.PerfectDelta),
-                levelEvent.Get<float>(PlanetGaugeLevelEventRegistry.DeltaPerfectKey, GaugeRuntime.XPlanetGaugePerfectDelta),
-                levelEvent.Get<float>(PlanetGaugeLevelEventRegistry.DeltaEarlyLatePerfectKey, GaugeRuntime.EarlyPerfectDelta),
-                levelEvent.Get<float>(PlanetGaugeLevelEventRegistry.DeltaVeryEarlyLateKey, GaugeRuntime.VeryEarlyDelta),
-                levelEvent.Get<float>(PlanetGaugeLevelEventRegistry.DeltaTooEarlyKey, GaugeRuntime.TooEarlyDelta),
-                levelEvent.Get<float>(PlanetGaugeLevelEventRegistry.DeltaFailOverloadKey, GaugeRuntime.FailOverloadDelta),
-                levelEvent.Get<float>(PlanetGaugeLevelEventRegistry.DeltaFailMissKey, GaugeRuntime.FailMissDelta));
+            PlanetGaugeJudgementDeltas judgementDeltas = PlanetGaugeJudgementDeltas.Read(levelEvent);
 
             command = new PlanetGaugeEventCommand
             {
@@ -133,10 +117,7 @@ namespace PlanetGauge
 
         private static bool IsPropertyEnabled(LevelEvent levelEvent, string propertyName)
         {
-            bool disabled;
-            return levelEvent.disabled == null
-                || !levelEvent.disabled.TryGetValue(propertyName, out disabled)
-                || !disabled;
+            return PlanetGaugeEventRegistration.IsPropertyEnabled(levelEvent, propertyName);
         }
     }
 
@@ -150,13 +131,11 @@ namespace PlanetGauge
 
         public override void Decode(LevelEvent levelEvent)
         {
-            recoveryAmount = PlanetGaugeValueRules.SanitizeRecoveryAmount(
-                levelEvent.Get<float>(PlanetGaugeLevelEventRegistry.RecoveryAmountPercentKey, 0f));
+            recoveryAmount = PlanetGaugeFloatRules.RecoveryAmount.Read(levelEvent);
             allowOverhealing = levelEvent.Get<bool>(
                 PlanetGaugeLevelEventRegistry.AllowOverhealingKey,
                 false);
-            warningPulseBeats = PlanetGaugeValueRules.SanitizeWarningPulseBeats(
-                levelEvent.Get<float>(PlanetGaugeLevelEventRegistry.WarningPulseBeatsKey, 0.5f));
+            warningPulseBeats = PlanetGaugeFloatRules.WarningPulseBeats.Read(levelEvent);
         }
 
         public override void StartEffect(scrPlanet planet)

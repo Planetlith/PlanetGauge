@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Globalization;
 using System.IO;
 using UnityEngine;
@@ -148,6 +148,63 @@ namespace PlanetGauge
             DrawLanguageSelector();
             GUILayout.Space(14f);
 
+            DrawGaugeModeSection();
+            GUILayout.Space(14f);
+
+            DrawMapSettingsTransferSection();
+            GUILayout.Space(10f);
+
+            CustomSkinSettingsVisible = DrawCategoryVisibilityHeader(
+                LocalizedStrings.CustomGaugeSkin, CustomSkinSettingsVisible);
+            if (CustomSkinSettingsVisible)
+            {
+                DrawCustomSkinSection();
+            }
+
+            GUILayout.Space(10f);
+            CustomFontSettingsVisible = DrawCategoryVisibilityHeader(
+                LocalizedStrings.FontSettingsCategory, CustomFontSettingsVisible);
+            if (CustomFontSettingsVisible)
+            {
+                DrawFontSection();
+            }
+
+            GUILayout.Space(10f);
+            GaugePositionSettingsVisible = DrawCategoryVisibilityHeader(
+                LocalizedStrings.GaugePositionCategory, GaugePositionSettingsVisible);
+            if (GaugePositionSettingsVisible)
+            {
+                DrawGaugePositionSection();
+            }
+
+            GUILayout.Space(10f);
+            AdvancedSettingsVisible = DrawCategoryVisibilityHeader(
+                LocalizedStrings.Advanced, AdvancedSettingsVisible);
+            if (AdvancedSettingsVisible)
+            {
+                DrawAdvancedSection();
+            }
+            else
+            {
+                debugKeyCaptureSlot = 0;
+                sightreadKeyCaptureSlot = 0;
+                xKeyCaptureActive = false;
+            }
+
+            GUILayout.Space(10f);
+            ColorSettingsVisible = DrawCategoryVisibilityHeader(
+                LocalizedStrings.ColorCategory, ColorSettingsVisible);
+            if (ColorSettingsVisible)
+            {
+                DrawColorSection();
+            }
+
+            Sanitize();
+        }
+
+        /// <summary>PlanetGauge 기본 설정: X-PlanetGauge 모드와 초견 모드.</summary>
+        private void DrawGaugeModeSection()
+        {
             DrawCategoryHeading(LocalizedStrings.PlanetGaugeSettingsCategory);
             bool selectionLocked = Main.IsSightreadSelectionLocked;
             bool previousGuiEnabled = GUI.enabled;
@@ -164,506 +221,476 @@ namespace PlanetGauge
             if (XPlanetGaugeMode)
                 GUILayout.Label(LocalizedStrings.XPlanetGaugeModeRequirement);
             DrawSightreadSettings();
-            GUILayout.Space(14f);
+        }
 
-            DrawMapSettingsTransferSection();
-            GUILayout.Space(10f);
+        /// <summary>커스텀 게이지 스킨: 체력/프레임 이미지, 채움 방향, 프레임 오프셋.</summary>
+        private void DrawCustomSkinSection()
+        {
+            DisableCustomSkinResultsTransparency = GUILayout.Toggle(
+                DisableCustomSkinResultsTransparency,
+                LocalizedStrings.DisableCustomSkinTransparency);
+            DrawResultsTransparencyWarning(DisableCustomSkinResultsTransparency);
 
-            CustomSkinSettingsVisible = DrawCategoryVisibilityHeader(
-                LocalizedStrings.CustomGaugeSkin, CustomSkinSettingsVisible);
-            if (CustomSkinSettingsVisible)
+            GUILayout.Label(LocalizedStrings.Format(
+                LocalizedStrings.HealthImage,
+                GetDisplayFileName(HealthSkinImagePath)));
+            GUILayout.BeginHorizontal();
+            if (GUILayout.Button(LocalizedStrings.SelectHealthImage, GUILayout.Width(180f)))
             {
-                DisableCustomSkinResultsTransparency = GUILayout.Toggle(
-                    DisableCustomSkinResultsTransparency,
-                    LocalizedStrings.DisableCustomSkinTransparency);
-                DrawResultsTransparencyWarning(DisableCustomSkinResultsTransparency);
+                HealthSkinImagePath = GaugeSkinManager.PickImage(
+                    HealthSkinImagePath,
+                    LocalizedStrings.SelectHealthImageDialog);
+            }
+            if (GUILayout.Button(LocalizedStrings.ClearHealthImage, GUILayout.Width(160f)))
+            {
+                HealthSkinImagePath = string.Empty;
+                GaugeSkinManager.ResetToDefault(this);
+            }
+            GUILayout.EndHorizontal();
 
-                GUILayout.Label(LocalizedStrings.Format(
-                    LocalizedStrings.HealthImage,
-                    GetDisplayFileName(HealthSkinImagePath)));
-                GUILayout.BeginHorizontal();
-                if (GUILayout.Button(LocalizedStrings.SelectHealthImage, GUILayout.Width(180f)))
-                {
-                    HealthSkinImagePath = GaugeSkinManager.PickImage(
-                        HealthSkinImagePath,
-                        LocalizedStrings.SelectHealthImageDialog);
-                }
-                if (GUILayout.Button(LocalizedStrings.ClearHealthImage, GUILayout.Width(160f)))
-                {
-                    HealthSkinImagePath = string.Empty;
-                    GaugeSkinManager.ResetToDefault(this);
-                }
-                GUILayout.EndHorizontal();
-
-                GUILayout.Label(LocalizedStrings.Format(
-                    LocalizedStrings.FrameImageOptional,
-                    GetDisplayFileName(FrameSkinImagePath)));
-                GUILayout.BeginHorizontal();
-                if (GUILayout.Button(LocalizedStrings.SelectFrameImage, GUILayout.Width(180f)))
-                {
-                    string selectedFramePath = GaugeSkinManager.PickImage(
-                        FrameSkinImagePath,
-                        LocalizedStrings.SelectFrameImageDialog);
-                    if (!string.Equals(
-                        FrameSkinImagePath,
-                        selectedFramePath,
-                        StringComparison.OrdinalIgnoreCase))
-                    {
-                        FrameSkinOffsetX = 0f;
-                        FrameSkinOffsetY = 0f;
-                        frameOffsetXInput = null;
-                        frameOffsetYInput = null;
-                    }
-                    FrameSkinImagePath = selectedFramePath;
-                }
-                if (GUILayout.Button(LocalizedStrings.ClearFrameImage, GUILayout.Width(160f)))
-                {
-                    FrameSkinImagePath = string.Empty;
-                    FrameSkinOffsetX = 0f;
-                    FrameSkinOffsetY = 0f;
-                    frameOffsetXInput = null;
-                    frameOffsetYInput = null;
-                    if (CustomGaugeSkinEnabled
-                        && !string.IsNullOrWhiteSpace(HealthSkinImagePath))
-                    {
-                        GaugeSkinManager.TryApply(this, true);
-                    }
-                }
-                GUILayout.EndHorizontal();
-
-                GUILayout.Label(LocalizedStrings.FillDirection);
-                RefreshSkinFillDirectionLabels();
-                SkinFillDirection = (GaugeSkinFillDirection)GUILayout.SelectionGrid(
-                    (int)SkinFillDirection,
-                    skinFillDirectionLabels,
-                    2,
-                    GUILayout.Width(420f));
-                GUILayout.Label(LocalizedStrings.FrameOffset);
-                FrameSkinOffsetX = DrawFloatField(
-                    LocalizedStrings.FrameX,
-                    FrameSkinOffsetX,
-                    ref frameOffsetXInput,
-                    "PlanetGauge.FrameOffsetX");
-                FrameSkinOffsetY = DrawFloatField(
-                    LocalizedStrings.FrameY,
-                    FrameSkinOffsetY,
-                    ref frameOffsetYInput,
-                    "PlanetGauge.FrameOffsetY");
-                GUILayout.BeginHorizontal();
-                GUILayout.Space(96f);
-                if (GUILayout.Button(LocalizedStrings.ResetFrameOffset, GUILayout.Width(180f)))
+            GUILayout.Label(LocalizedStrings.Format(
+                LocalizedStrings.FrameImageOptional,
+                GetDisplayFileName(FrameSkinImagePath)));
+            GUILayout.BeginHorizontal();
+            if (GUILayout.Button(LocalizedStrings.SelectFrameImage, GUILayout.Width(180f)))
+            {
+                string selectedFramePath = GaugeSkinManager.PickImage(
+                    FrameSkinImagePath,
+                    LocalizedStrings.SelectFrameImageDialog);
+                if (!string.Equals(
+                    FrameSkinImagePath,
+                    selectedFramePath,
+                    StringComparison.OrdinalIgnoreCase))
                 {
                     FrameSkinOffsetX = 0f;
                     FrameSkinOffsetY = 0f;
                     frameOffsetXInput = null;
                     frameOffsetYInput = null;
                 }
-                GUILayout.EndHorizontal();
-
-                GUILayout.BeginHorizontal();
-                if (GUILayout.Button(LocalizedStrings.ApplyCustomSkin, GUILayout.Width(180f)))
+                FrameSkinImagePath = selectedFramePath;
+            }
+            if (GUILayout.Button(LocalizedStrings.ClearFrameImage, GUILayout.Width(160f)))
+            {
+                FrameSkinImagePath = string.Empty;
+                FrameSkinOffsetX = 0f;
+                FrameSkinOffsetY = 0f;
+                frameOffsetXInput = null;
+                frameOffsetYInput = null;
+                if (CustomGaugeSkinEnabled
+                    && !string.IsNullOrWhiteSpace(HealthSkinImagePath))
                 {
                     GaugeSkinManager.TryApply(this, true);
                 }
-                if (GUILayout.Button(LocalizedStrings.UseDefaultSkin, GUILayout.Width(180f)))
-                {
-                    GaugeSkinManager.ResetToDefault(this);
-                }
-                GUILayout.EndHorizontal();
+            }
+            GUILayout.EndHorizontal();
 
-                if (!string.IsNullOrWhiteSpace(GaugeSkinManager.LastMessage))
-                {
-                    GUILayout.Label(GaugeSkinManager.LastMessage);
-                }
-                if (!string.IsNullOrWhiteSpace(GaugeSkinManager.LastWarning))
-                {
-                    Color previousColor = GUI.contentColor;
-                    GUI.contentColor = new Color(1f, 0.72f, 0.2f, 1f);
-                    GUILayout.Label(LocalizedStrings.Format(
-                        LocalizedStrings.Warning,
-                        GaugeSkinManager.LastWarning));
-                    GUI.contentColor = previousColor;
-                }
+            GUILayout.Label(LocalizedStrings.FillDirection);
+            RefreshSkinFillDirectionLabels();
+            SkinFillDirection = (GaugeSkinFillDirection)GUILayout.SelectionGrid(
+                (int)SkinFillDirection,
+                skinFillDirectionLabels,
+                2,
+                GUILayout.Width(420f));
+            GUILayout.Label(LocalizedStrings.FrameOffset);
+            FrameSkinOffsetX = DrawFloatField(
+                LocalizedStrings.FrameX,
+                FrameSkinOffsetX,
+                ref frameOffsetXInput,
+                "PlanetGauge.FrameOffsetX");
+            FrameSkinOffsetY = DrawFloatField(
+                LocalizedStrings.FrameY,
+                FrameSkinOffsetY,
+                ref frameOffsetYInput,
+                "PlanetGauge.FrameOffsetY");
+            GUILayout.BeginHorizontal();
+            GUILayout.Space(96f);
+            if (GUILayout.Button(LocalizedStrings.ResetFrameOffset, GUILayout.Width(180f)))
+            {
+                FrameSkinOffsetX = 0f;
+                FrameSkinOffsetY = 0f;
+                frameOffsetXInput = null;
+                frameOffsetYInput = null;
+            }
+            GUILayout.EndHorizontal();
+
+            GUILayout.BeginHorizontal();
+            if (GUILayout.Button(LocalizedStrings.ApplyCustomSkin, GUILayout.Width(180f)))
+            {
+                GaugeSkinManager.TryApply(this, true);
+            }
+            if (GUILayout.Button(LocalizedStrings.UseDefaultSkin, GUILayout.Width(180f)))
+            {
+                GaugeSkinManager.ResetToDefault(this);
+            }
+            GUILayout.EndHorizontal();
+
+            if (!string.IsNullOrWhiteSpace(GaugeSkinManager.LastMessage))
+            {
+                GUILayout.Label(GaugeSkinManager.LastMessage);
+            }
+        }
+
+        /// <summary>글꼴: 모드 선택과 커스텀 글꼴 파일·크기.</summary>
+        private void DrawFontSection()
+        {
+            GUILayout.Label(LocalizedStrings.Format(
+                LocalizedStrings.CurrentFontFile,
+                GetCurrentFontDisplayName()));
+
+            RefreshFontModeLabels();
+            PlanetGaugeFontMode nextFontMode = (PlanetGaugeFontMode)GUILayout.SelectionGrid(
+                (int)FontMode,
+                fontModeLabels,
+                3,
+                GUILayout.Width(360f));
+            if (nextFontMode != FontMode)
+            {
+                FontMode = nextFontMode;
+                GaugeHudFontManager.ApplyMode(this, true);
             }
 
-            GUILayout.Space(10f);
-            CustomFontSettingsVisible = DrawCategoryVisibilityHeader(
-                LocalizedStrings.FontSettingsCategory, CustomFontSettingsVisible);
-            if (CustomFontSettingsVisible)
+            if (FontMode == PlanetGaugeFontMode.Custom)
             {
-                GUILayout.Label(LocalizedStrings.Format(
-                    LocalizedStrings.CurrentFontFile,
-                    GetCurrentFontDisplayName()));
-
-                RefreshFontModeLabels();
-                PlanetGaugeFontMode nextFontMode = (PlanetGaugeFontMode)GUILayout.SelectionGrid(
-                    (int)FontMode,
-                    fontModeLabels,
-                    3,
-                    GUILayout.Width(360f));
-                if (nextFontMode != FontMode)
+                GUILayout.BeginHorizontal();
+                if (GUILayout.Button(LocalizedStrings.SelectFontFile, GUILayout.Width(180f)))
                 {
-                    FontMode = nextFontMode;
-                    GaugeHudFontManager.ApplyMode(this, true);
-                }
-
-                if (FontMode == PlanetGaugeFontMode.Custom)
-                {
-                    GUILayout.BeginHorizontal();
-                    if (GUILayout.Button(LocalizedStrings.SelectFontFile, GUILayout.Width(180f)))
-                    {
-                        string selectedFontPath = GaugeHudFontManager.PickFont(
+                    string selectedFontPath = GaugeHudFontManager.PickFont(
+                        CustomFontFilePath,
+                        LocalizedStrings.SelectFontFileDialog);
+                    if (!string.IsNullOrWhiteSpace(selectedFontPath)
+                        && (!string.Equals(
                             CustomFontFilePath,
-                            LocalizedStrings.SelectFontFileDialog);
-                        if (!string.IsNullOrWhiteSpace(selectedFontPath)
-                            && (!string.Equals(
-                                CustomFontFilePath,
-                                selectedFontPath,
-                                StringComparison.OrdinalIgnoreCase)
-                                || !GaugeHudFontManager.IsCustomFontLoaded))
-                        {
-                            CustomFontFilePath = selectedFontPath;
-                            GaugeHudFontManager.ApplyMode(this, true);
-                        }
-                    }
-                    if (GUILayout.Button(LocalizedStrings.ClearFontFile, GUILayout.Width(160f)))
+                            selectedFontPath,
+                            StringComparison.OrdinalIgnoreCase)
+                            || !GaugeHudFontManager.IsCustomFontLoaded))
                     {
-                        CustomFontFilePath = string.Empty;
+                        CustomFontFilePath = selectedFontPath;
                         GaugeHudFontManager.ApplyMode(this, true);
                     }
-                    GUILayout.EndHorizontal();
-
-                    CustomFontScalePercent = DrawCustomFontScaleSlider(
-                        LocalizedStrings.CustomFontScale,
-                        CustomFontScalePercent,
-                        ref customFontScaleInput,
-                        "PlanetGauge.CustomFontScale");
-                    GUILayout.BeginHorizontal();
-                    GUILayout.Space(96f);
-                    if (GUILayout.Button(LocalizedStrings.ResetCustomFontScale, GUILayout.Width(190f)))
-                    {
-                        CustomFontScalePercent = GaugeHudFontManager.DefaultCustomFontScalePercent;
-                        customFontScaleInput = null;
-                    }
-                    GUILayout.EndHorizontal();
                 }
-
-                if (!string.IsNullOrWhiteSpace(GaugeHudFontManager.LastMessage))
+                if (GUILayout.Button(LocalizedStrings.ClearFontFile, GUILayout.Width(160f)))
                 {
-                    GUILayout.Label(GaugeHudFontManager.LastMessage);
-                }
-            }
-
-            GUILayout.Space(10f);
-            GaugePositionSettingsVisible = DrawCategoryVisibilityHeader(
-                LocalizedStrings.GaugePositionCategory, GaugePositionSettingsVisible);
-            if (GaugePositionSettingsVisible)
-            {
-                GUILayout.Label(LocalizedStrings.MainGaugeSize);
-                MainGaugeSizePercent = DrawFloatSlider(
-                    LocalizedStrings.Scale,
-                    MainGaugeSizePercent,
-                    25f,
-                    200f,
-                    "%");
-                MainGaugeWidthPercent = DrawFloatSlider(
-                    LocalizedStrings.Width,
-                    MainGaugeWidthPercent,
-                    MinMainGaugeWidthPercent,
-                    MaxMainGaugeWidthPercent,
-                    "%");
-
-                GUILayout.BeginHorizontal();
-                GUILayout.Space(96f);
-                if (GUILayout.Button(LocalizedStrings.ResetSize, GUILayout.Width(140f)))
-                {
-                    MainGaugeSizePercent = 100f;
-                    MainGaugeWidthPercent = DefaultMainGaugeWidthPercent;
+                    CustomFontFilePath = string.Empty;
+                    GaugeHudFontManager.ApplyMode(this, true);
                 }
                 GUILayout.EndHorizontal();
 
-                GUILayout.Space(14f);
-                GUILayout.Space(10f);
-                GUILayout.Label(LocalizedStrings.MainGaugePosition);
-                MainGaugeOffsetX = DrawPositionSlider(
-                    "X",
-                    MainGaugeOffsetX,
-                    ref mainGaugeOffsetXInput,
-                    "PlanetGauge.MainGaugeOffsetX",
+                CustomFontScalePercent = DrawCustomFontScaleSlider(
+                    LocalizedStrings.CustomFontScale,
+                    CustomFontScalePercent,
+                    ref customFontScaleInput,
+                    "PlanetGauge.CustomFontScale");
+                GUILayout.BeginHorizontal();
+                GUILayout.Space(96f);
+                if (GUILayout.Button(LocalizedStrings.ResetCustomFontScale, GUILayout.Width(190f)))
+                {
+                    CustomFontScalePercent = GaugeHudFontManager.DefaultCustomFontScalePercent;
+                    customFontScaleInput = null;
+                }
+                GUILayout.EndHorizontal();
+            }
+
+            if (!string.IsNullOrWhiteSpace(GaugeHudFontManager.LastMessage))
+            {
+                GUILayout.Label(GaugeHudFontManager.LastMessage);
+            }
+        }
+
+        /// <summary>게이지 위치: 크기·위치, 체력 수치, 속성 텍스트, 배율·변화량 토큰.</summary>
+        private void DrawGaugePositionSection()
+        {
+            GUILayout.Label(LocalizedStrings.MainGaugeSize);
+            MainGaugeSizePercent = DrawFloatSlider(
+                LocalizedStrings.Scale,
+                MainGaugeSizePercent,
+                25f,
+                200f,
+                "%");
+            MainGaugeWidthPercent = DrawFloatSlider(
+                LocalizedStrings.Width,
+                MainGaugeWidthPercent,
+                MinMainGaugeWidthPercent,
+                MaxMainGaugeWidthPercent,
+                "%");
+
+            GUILayout.BeginHorizontal();
+            GUILayout.Space(96f);
+            if (GUILayout.Button(LocalizedStrings.ResetSize, GUILayout.Width(140f)))
+            {
+                MainGaugeSizePercent = 100f;
+                MainGaugeWidthPercent = DefaultMainGaugeWidthPercent;
+            }
+            GUILayout.EndHorizontal();
+
+            GUILayout.Space(14f);
+            GUILayout.Space(10f);
+            GUILayout.Label(LocalizedStrings.MainGaugePosition);
+            MainGaugeOffsetX = DrawPositionSlider(
+                "X",
+                MainGaugeOffsetX,
+                ref mainGaugeOffsetXInput,
+                "PlanetGauge.MainGaugeOffsetX",
+                -1000f,
+                1000f);
+            MainGaugeOffsetY = DrawPositionSlider(
+                "Y",
+                MainGaugeOffsetY,
+                ref mainGaugeOffsetYInput,
+                "PlanetGauge.MainGaugeOffsetY",
+                -500f,
+                1400f);
+
+            GUILayout.BeginHorizontal();
+            GUILayout.Space(96f);
+            if (GUILayout.Button(LocalizedStrings.ResetPosition, GUILayout.Width(140f)))
+            {
+                MainGaugeOffsetX = 0f;
+                MainGaugeOffsetY = -158f;
+                mainGaugeOffsetXInput = null;
+                mainGaugeOffsetYInput = null;
+            }
+            GUILayout.EndHorizontal();
+
+            GUILayout.Space(10f);
+            GUILayout.Label(LocalizedStrings.GaugeValueText);
+            MainGaugeValueSizePercent = DrawFloatSlider(
+                LocalizedStrings.TextSize,
+                MainGaugeValueSizePercent,
+                50f,
+                200f,
+                "%");
+            bool valueTextIndependent = !MainGaugeValueAttachedToMainGauge;
+            valueTextIndependent = GUILayout.Toggle(
+                valueTextIndependent,
+                LocalizedStrings.IndependentPosition);
+            MainGaugeValueAttachedToMainGauge = !valueTextIndependent;
+            if (valueTextIndependent)
+            {
+                MainGaugeValueScreenOffsetX = DrawPositionSlider(
+                    LocalizedStrings.TextX,
+                    MainGaugeValueScreenOffsetX,
+                    ref valueTextOffsetXInput,
+                    "PlanetGauge.ValueTextOffsetX",
+                    -800f,
+                    800f);
+                MainGaugeValueScreenOffsetY = DrawPositionSlider(
+                    LocalizedStrings.TextY,
+                    MainGaugeValueScreenOffsetY,
+                    ref valueTextOffsetYInput,
+                    "PlanetGauge.ValueTextOffsetY",
+                    -800f,
+                    800f);
+            }
+
+            GUILayout.BeginHorizontal();
+            GUILayout.Space(96f);
+            if (GUILayout.Button(LocalizedStrings.ResetTextPosition, GUILayout.Width(180f)))
+            {
+                MainGaugeValueAttachedToMainGauge = true;
+                MainGaugeValueOffsetX = 0f;
+                MainGaugeValueOffsetY = -14f;
+                MainGaugeValueSizePercent = DefaultMainGaugeValueSizePercent;
+                MainGaugeValueScreenOffsetX = 0f;
+                MainGaugeValueScreenOffsetY = 0f;
+                valueTextOffsetXInput = null;
+                valueTextOffsetYInput = null;
+            }
+            GUILayout.EndHorizontal();
+
+            GUILayout.Space(10f);
+            GUILayout.Label(LocalizedStrings.AttributeText);
+            AttributeTextSizePercent = DrawFloatSlider(
+                LocalizedStrings.AttributeSize,
+                AttributeTextSizePercent,
+                MinAttributeTextSizePercent,
+                MaxAttributeTextSizePercent,
+                "%");
+            bool attributeTextIndependent = !AttributeTextAttachedToMainGauge;
+            attributeTextIndependent = GUILayout.Toggle(
+                attributeTextIndependent,
+                LocalizedStrings.IndependentPosition);
+            AttributeTextAttachedToMainGauge = !attributeTextIndependent;
+            if (attributeTextIndependent)
+            {
+                AttributeTextScreenOffsetX = DrawPositionSlider(
+                    LocalizedStrings.AttributeX,
+                    AttributeTextScreenOffsetX,
+                    ref attributeTextOffsetXInput,
+                    "PlanetGauge.AttributeTextOffsetX",
                     -1000f,
                     1000f);
-                MainGaugeOffsetY = DrawPositionSlider(
-                    "Y",
-                    MainGaugeOffsetY,
-                    ref mainGaugeOffsetYInput,
-                    "PlanetGauge.MainGaugeOffsetY",
-                    -500f,
-                    1400f);
-
-                GUILayout.BeginHorizontal();
-                GUILayout.Space(96f);
-                if (GUILayout.Button(LocalizedStrings.ResetPosition, GUILayout.Width(140f)))
-                {
-                    MainGaugeOffsetX = 0f;
-                    MainGaugeOffsetY = -158f;
-                    mainGaugeOffsetXInput = null;
-                    mainGaugeOffsetYInput = null;
-                }
-                GUILayout.EndHorizontal();
-
-                GUILayout.Space(10f);
-                GUILayout.Label(LocalizedStrings.GaugeValueText);
-                MainGaugeValueSizePercent = DrawFloatSlider(
-                    LocalizedStrings.TextSize,
-                    MainGaugeValueSizePercent,
-                    50f,
-                    200f,
-                    "%");
-                bool valueTextIndependent = !MainGaugeValueAttachedToMainGauge;
-                valueTextIndependent = GUILayout.Toggle(
-                    valueTextIndependent,
-                    LocalizedStrings.IndependentPosition);
-                MainGaugeValueAttachedToMainGauge = !valueTextIndependent;
-                if (valueTextIndependent)
-                {
-                    MainGaugeValueScreenOffsetX = DrawPositionSlider(
-                        LocalizedStrings.TextX,
-                        MainGaugeValueScreenOffsetX,
-                        ref valueTextOffsetXInput,
-                        "PlanetGauge.ValueTextOffsetX",
-                        -800f,
-                        800f);
-                    MainGaugeValueScreenOffsetY = DrawPositionSlider(
-                        LocalizedStrings.TextY,
-                        MainGaugeValueScreenOffsetY,
-                        ref valueTextOffsetYInput,
-                        "PlanetGauge.ValueTextOffsetY",
-                        -800f,
-                        800f);
-                }
-
-                GUILayout.BeginHorizontal();
-                GUILayout.Space(96f);
-                if (GUILayout.Button(LocalizedStrings.ResetTextPosition, GUILayout.Width(180f)))
-                {
-                    MainGaugeValueAttachedToMainGauge = true;
-                    MainGaugeValueOffsetX = 0f;
-                    MainGaugeValueOffsetY = -14f;
-                    MainGaugeValueSizePercent = DefaultMainGaugeValueSizePercent;
-                    MainGaugeValueScreenOffsetX = 0f;
-                    MainGaugeValueScreenOffsetY = 0f;
-                    valueTextOffsetXInput = null;
-                    valueTextOffsetYInput = null;
-                }
-                GUILayout.EndHorizontal();
-
-                GUILayout.Space(10f);
-                GUILayout.Label(LocalizedStrings.AttributeText);
-                AttributeTextSizePercent = DrawFloatSlider(
-                    LocalizedStrings.AttributeSize,
-                    AttributeTextSizePercent,
-                    MinAttributeTextSizePercent,
-                    MaxAttributeTextSizePercent,
-                    "%");
-                bool attributeTextIndependent = !AttributeTextAttachedToMainGauge;
-                attributeTextIndependent = GUILayout.Toggle(
-                    attributeTextIndependent,
-                    LocalizedStrings.IndependentPosition);
-                AttributeTextAttachedToMainGauge = !attributeTextIndependent;
-                if (attributeTextIndependent)
-                {
-                    AttributeTextScreenOffsetX = DrawPositionSlider(
-                        LocalizedStrings.AttributeX,
-                        AttributeTextScreenOffsetX,
-                        ref attributeTextOffsetXInput,
-                        "PlanetGauge.AttributeTextOffsetX",
-                        -1000f,
-                        1000f);
-                    AttributeTextScreenOffsetY = DrawPositionSlider(
-                        LocalizedStrings.AttributeY,
-                        AttributeTextScreenOffsetY,
-                        ref attributeTextOffsetYInput,
-                        "PlanetGauge.AttributeTextOffsetY",
-                        -1000f,
-                        1000f);
-                }
-                GUILayout.BeginHorizontal();
-                GUILayout.Space(96f);
-                if (GUILayout.Button(LocalizedStrings.ResetAttributePosition, GUILayout.Width(190f)))
-                {
-                    AttributeTextAttachedToMainGauge = true;
-                    AttributeTextScreenOffsetX = 0f;
-                    AttributeTextScreenOffsetY = 0f;
-                    AttributeTextSizePercent = DefaultAttributeTextSizePercent;
-                    attributeTextOffsetXInput = null;
-                    attributeTextOffsetYInput = null;
-                }
-                GUILayout.EndHorizontal();
-
-                GUILayout.Space(10f);
-                GUILayout.Label(LocalizedStrings.RateToken);
-                RateTokenSizePercent = DrawFloatSlider(
-                    LocalizedStrings.RateSize,
-                    RateTokenSizePercent,
-                    25f,
-                    500f,
-                    "%");
-                bool rateTokenIndependent = !RateTokenAttachedToMainGauge;
-                rateTokenIndependent = GUILayout.Toggle(
-                    rateTokenIndependent,
-                    LocalizedStrings.IndependentPosition);
-                RateTokenAttachedToMainGauge = !rateTokenIndependent;
-                if (rateTokenIndependent)
-                {
-                    RateTokenScreenOffsetX = DrawPositionSlider(
-                        LocalizedStrings.RateX,
-                        RateTokenScreenOffsetX,
-                        ref rateTokenOffsetXInput,
-                        "PlanetGauge.RateTokenOffsetX",
-                        -1000f,
-                        1000f);
-                    RateTokenScreenOffsetY = DrawPositionSlider(
-                        LocalizedStrings.RateY,
-                        RateTokenScreenOffsetY,
-                        ref rateTokenOffsetYInput,
-                        "PlanetGauge.RateTokenOffsetY",
-                        -1000f,
-                        1000f);
-                }
-                GUILayout.BeginHorizontal();
-                GUILayout.Space(96f);
-                if (GUILayout.Button(LocalizedStrings.ResetRatePosition, GUILayout.Width(190f)))
-                {
-                    RateTokenAttachedToMainGauge = true;
-                    RateTokenScreenOffsetX = 0f;
-                    RateTokenScreenOffsetY = 0f;
-                    RateTokenSizePercent = DefaultRateTokenSizePercent;
-                    rateTokenOffsetXInput = null;
-                    rateTokenOffsetYInput = null;
-                }
-                GUILayout.EndHorizontal();
-
-                GUILayout.Space(10f);
-                GUILayout.Label(LocalizedStrings.DeltaRateToken);
-                DeltaRateTokenSizePercent = DrawFloatSlider(
-                    LocalizedStrings.DeltaRateSize,
-                    DeltaRateTokenSizePercent,
-                    25f,
-                    500f,
-                    "%");
-                bool deltaRateTokenIndependent = !DeltaRateTokenAttachedToMainGauge;
-                deltaRateTokenIndependent = GUILayout.Toggle(
-                    deltaRateTokenIndependent,
-                    LocalizedStrings.IndependentPosition);
-                DeltaRateTokenAttachedToMainGauge = !deltaRateTokenIndependent;
-                if (deltaRateTokenIndependent)
-                {
-                    DeltaRateTokenScreenOffsetX = DrawPositionSlider(
-                        LocalizedStrings.DeltaRateX,
-                        DeltaRateTokenScreenOffsetX,
-                        ref deltaRateTokenOffsetXInput,
-                        "PlanetGauge.DeltaRateTokenOffsetX",
-                        -1000f,
-                        1000f);
-                    DeltaRateTokenScreenOffsetY = DrawPositionSlider(
-                        LocalizedStrings.DeltaRateY,
-                        DeltaRateTokenScreenOffsetY,
-                        ref deltaRateTokenOffsetYInput,
-                        "PlanetGauge.DeltaRateTokenOffsetY",
-                        -1000f,
-                        1000f);
-                }
-                GUILayout.BeginHorizontal();
-                GUILayout.Space(96f);
-                if (GUILayout.Button(LocalizedStrings.ResetDeltaRatePosition, GUILayout.Width(190f)))
-                {
-                    DeltaRateTokenAttachedToMainGauge = true;
-                    DeltaRateTokenScreenOffsetX = 0f;
-                    DeltaRateTokenScreenOffsetY = 0f;
-                    DeltaRateTokenSizePercent = DefaultDeltaRateTokenSizePercent;
-                    deltaRateTokenOffsetXInput = null;
-                    deltaRateTokenOffsetYInput = null;
-                }
-                GUILayout.EndHorizontal();
+                AttributeTextScreenOffsetY = DrawPositionSlider(
+                    LocalizedStrings.AttributeY,
+                    AttributeTextScreenOffsetY,
+                    ref attributeTextOffsetYInput,
+                    "PlanetGauge.AttributeTextOffsetY",
+                    -1000f,
+                    1000f);
             }
+            GUILayout.BeginHorizontal();
+            GUILayout.Space(96f);
+            if (GUILayout.Button(LocalizedStrings.ResetAttributePosition, GUILayout.Width(190f)))
+            {
+                AttributeTextAttachedToMainGauge = true;
+                AttributeTextScreenOffsetX = 0f;
+                AttributeTextScreenOffsetY = 0f;
+                AttributeTextSizePercent = DefaultAttributeTextSizePercent;
+                attributeTextOffsetXInput = null;
+                attributeTextOffsetYInput = null;
+            }
+            GUILayout.EndHorizontal();
 
             GUILayout.Space(10f);
-            AdvancedSettingsVisible = DrawCategoryVisibilityHeader(
-                LocalizedStrings.Advanced, AdvancedSettingsVisible);
-            if (AdvancedSettingsVisible)
+            GUILayout.Label(LocalizedStrings.RateToken);
+            RateTokenSizePercent = DrawFloatSlider(
+                LocalizedStrings.RateSize,
+                RateTokenSizePercent,
+                25f,
+                500f,
+                "%");
+            bool rateTokenIndependent = !RateTokenAttachedToMainGauge;
+            rateTokenIndependent = GUILayout.Toggle(
+                rateTokenIndependent,
+                LocalizedStrings.IndependentPosition);
+            RateTokenAttachedToMainGauge = !rateTokenIndependent;
+            if (rateTokenIndependent)
             {
-                GUILayout.Label(GetDebugShortcutLabel());
-                GUILayout.Label(GetSightreadShortcutLabel());
-                GUILayout.Label(GetXPlanetGaugeShortcutLabel());
-                DrawCommonShortcut();
-                DrawDebugShortcut();
-                DrawSightreadShortcut();
-                DrawXPlanetGaugeShortcut();
-                MainGaugeShowDecimalValue = GUILayout.Toggle(
-                    MainGaugeShowDecimalValue,
-                    LocalizedStrings.ShowDecimalHealth);
-                MainGaugeValueColorIndependent = GUILayout.Toggle(
-                    MainGaugeValueColorIndependent,
-                    LocalizedStrings.IndependentGaugeValueColor);
-                DisableHudHideAnimation = GUILayout.Toggle(
-                    DisableHudHideAnimation,
-                    LocalizedStrings.DisableHudHideAnimation);
-                DisableResultsHudAnimation = GUILayout.Toggle(
-                    DisableResultsHudAnimation,
-                    LocalizedStrings.DisableResultsHudAnimation);
-                DisableResultsHudTransparency = GUILayout.Toggle(
-                    DisableResultsHudTransparency,
-                    LocalizedStrings.DisableResultsHudTransparency);
-                DrawResultsTransparencyWarning(DisableResultsHudTransparency);
-                AlwaysShowDeltaRateToken = GUILayout.Toggle(
-                    AlwaysShowDeltaRateToken,
-                    LocalizedStrings.AlwaysShowDeltaRateToken);
+                RateTokenScreenOffsetX = DrawPositionSlider(
+                    LocalizedStrings.RateX,
+                    RateTokenScreenOffsetX,
+                    ref rateTokenOffsetXInput,
+                    "PlanetGauge.RateTokenOffsetX",
+                    -1000f,
+                    1000f);
+                RateTokenScreenOffsetY = DrawPositionSlider(
+                    LocalizedStrings.RateY,
+                    RateTokenScreenOffsetY,
+                    ref rateTokenOffsetYInput,
+                    "PlanetGauge.RateTokenOffsetY",
+                    -1000f,
+                    1000f);
             }
-            else
+            GUILayout.BeginHorizontal();
+            GUILayout.Space(96f);
+            if (GUILayout.Button(LocalizedStrings.ResetRatePosition, GUILayout.Width(190f)))
             {
-                debugKeyCaptureSlot = 0;
-                sightreadKeyCaptureSlot = 0;
-                xKeyCaptureActive = false;
+                RateTokenAttachedToMainGauge = true;
+                RateTokenScreenOffsetX = 0f;
+                RateTokenScreenOffsetY = 0f;
+                RateTokenSizePercent = DefaultRateTokenSizePercent;
+                rateTokenOffsetXInput = null;
+                rateTokenOffsetYInput = null;
             }
+            GUILayout.EndHorizontal();
 
             GUILayout.Space(10f);
-            ColorSettingsVisible = DrawCategoryVisibilityHeader(
-                LocalizedStrings.ColorCategory, ColorSettingsVisible);
-            if (ColorSettingsVisible)
+            GUILayout.Label(LocalizedStrings.DeltaRateToken);
+            DeltaRateTokenSizePercent = DrawFloatSlider(
+                LocalizedStrings.DeltaRateSize,
+                DeltaRateTokenSizePercent,
+                25f,
+                500f,
+                "%");
+            bool deltaRateTokenIndependent = !DeltaRateTokenAttachedToMainGauge;
+            deltaRateTokenIndependent = GUILayout.Toggle(
+                deltaRateTokenIndependent,
+                LocalizedStrings.IndependentPosition);
+            DeltaRateTokenAttachedToMainGauge = !deltaRateTokenIndependent;
+            if (deltaRateTokenIndependent)
             {
-                GUILayout.Label(LocalizedStrings.MainGaugeColor);
-                MainGaugeColorR = DrawColorSlider("R", MainGaugeColorR);
-                MainGaugeColorG = DrawColorSlider("G", MainGaugeColorG);
-                MainGaugeColorB = DrawColorSlider("B", MainGaugeColorB);
-
-                GUILayout.BeginHorizontal();
-                GUILayout.Space(96f);
-                if (GUILayout.Button(LocalizedStrings.ResetColor, GUILayout.Width(180f)))
-                {
-                    MainGaugeColorR = 255;
-                    MainGaugeColorG = 255;
-                    MainGaugeColorB = 255;
-                }
-                GUILayout.EndHorizontal();
-
-                GUILayout.Space(10f);
-                GUILayout.Label(LocalizedStrings.GaugeValueColor);
-                MainGaugeValueColorR = DrawColorSlider("R", MainGaugeValueColorR);
-                MainGaugeValueColorG = DrawColorSlider("G", MainGaugeValueColorG);
-                MainGaugeValueColorB = DrawColorSlider("B", MainGaugeValueColorB);
-
-                GUILayout.BeginHorizontal();
-                GUILayout.Space(96f);
-                if (GUILayout.Button(LocalizedStrings.ResetGaugeValueColor, GUILayout.Width(220f)))
-                {
-                    MainGaugeValueColorR = 255;
-                    MainGaugeValueColorG = 255;
-                    MainGaugeValueColorB = 255;
-                }
-                GUILayout.EndHorizontal();
+                DeltaRateTokenScreenOffsetX = DrawPositionSlider(
+                    LocalizedStrings.DeltaRateX,
+                    DeltaRateTokenScreenOffsetX,
+                    ref deltaRateTokenOffsetXInput,
+                    "PlanetGauge.DeltaRateTokenOffsetX",
+                    -1000f,
+                    1000f);
+                DeltaRateTokenScreenOffsetY = DrawPositionSlider(
+                    LocalizedStrings.DeltaRateY,
+                    DeltaRateTokenScreenOffsetY,
+                    ref deltaRateTokenOffsetYInput,
+                    "PlanetGauge.DeltaRateTokenOffsetY",
+                    -1000f,
+                    1000f);
             }
+            GUILayout.BeginHorizontal();
+            GUILayout.Space(96f);
+            if (GUILayout.Button(LocalizedStrings.ResetDeltaRatePosition, GUILayout.Width(190f)))
+            {
+                DeltaRateTokenAttachedToMainGauge = true;
+                DeltaRateTokenScreenOffsetX = 0f;
+                DeltaRateTokenScreenOffsetY = 0f;
+                DeltaRateTokenSizePercent = DefaultDeltaRateTokenSizePercent;
+                deltaRateTokenOffsetXInput = null;
+                deltaRateTokenOffsetYInput = null;
+            }
+            GUILayout.EndHorizontal();
+        }
 
-            Sanitize();
+        /// <summary>고급: 단축키와 표시 옵션.</summary>
+        private void DrawAdvancedSection()
+        {
+            GUILayout.Label(GetDebugShortcutLabel());
+            GUILayout.Label(GetSightreadShortcutLabel());
+            GUILayout.Label(GetXPlanetGaugeShortcutLabel());
+            DrawCommonShortcut();
+            DrawDebugShortcut();
+            DrawSightreadShortcut();
+            DrawXPlanetGaugeShortcut();
+            MainGaugeShowDecimalValue = GUILayout.Toggle(
+                MainGaugeShowDecimalValue,
+                LocalizedStrings.ShowDecimalHealth);
+            MainGaugeValueColorIndependent = GUILayout.Toggle(
+                MainGaugeValueColorIndependent,
+                LocalizedStrings.IndependentGaugeValueColor);
+            DisableHudHideAnimation = GUILayout.Toggle(
+                DisableHudHideAnimation,
+                LocalizedStrings.DisableHudHideAnimation);
+            DisableResultsHudAnimation = GUILayout.Toggle(
+                DisableResultsHudAnimation,
+                LocalizedStrings.DisableResultsHudAnimation);
+            DisableResultsHudTransparency = GUILayout.Toggle(
+                DisableResultsHudTransparency,
+                LocalizedStrings.DisableResultsHudTransparency);
+            DrawResultsTransparencyWarning(DisableResultsHudTransparency);
+            AlwaysShowDeltaRateToken = GUILayout.Toggle(
+                AlwaysShowDeltaRateToken,
+                LocalizedStrings.AlwaysShowDeltaRateToken);
+        }
+
+        /// <summary>색상: 게이지와 체력 수치 색.</summary>
+        private void DrawColorSection()
+        {
+            GUILayout.Label(LocalizedStrings.MainGaugeColor);
+            MainGaugeColorR = DrawColorSlider("R", MainGaugeColorR);
+            MainGaugeColorG = DrawColorSlider("G", MainGaugeColorG);
+            MainGaugeColorB = DrawColorSlider("B", MainGaugeColorB);
+
+            GUILayout.BeginHorizontal();
+            GUILayout.Space(96f);
+            if (GUILayout.Button(LocalizedStrings.ResetColor, GUILayout.Width(180f)))
+            {
+                MainGaugeColorR = 255;
+                MainGaugeColorG = 255;
+                MainGaugeColorB = 255;
+            }
+            GUILayout.EndHorizontal();
+
+            GUILayout.Space(10f);
+            GUILayout.Label(LocalizedStrings.GaugeValueColor);
+            MainGaugeValueColorR = DrawColorSlider("R", MainGaugeValueColorR);
+            MainGaugeValueColorG = DrawColorSlider("G", MainGaugeValueColorG);
+            MainGaugeValueColorB = DrawColorSlider("B", MainGaugeValueColorB);
+
+            GUILayout.BeginHorizontal();
+            GUILayout.Space(96f);
+            if (GUILayout.Button(LocalizedStrings.ResetGaugeValueColor, GUILayout.Width(220f)))
+            {
+                MainGaugeValueColorR = 255;
+                MainGaugeValueColorG = 255;
+                MainGaugeValueColorB = 255;
+            }
+            GUILayout.EndHorizontal();
         }
 
         internal void Sanitize()

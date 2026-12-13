@@ -1,9 +1,7 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
-using System.IO;
 using System.Reflection;
 using ADOFAI;
-using ADOFAI.LevelEditor.Controls;
 using HarmonyLib;
 using UnityEngine;
 
@@ -12,6 +10,11 @@ namespace PlanetGauge
     [HarmonyPatch]
     internal static class PlanetGaugeApplyEventPatch
     {
+        private static bool Prepare()
+        {
+            return PlanetGaugeFeatures.CustomEvents;
+        }
+
         private static MethodBase TargetMethod()
         {
             return AccessTools.Method(
@@ -74,12 +77,10 @@ namespace PlanetGauge
             PlanetGaugeAttributeMode mode = evnt.Get<PlanetGaugeAttributeMode>(
                 PlanetGaugeLevelEventRegistry.AttributeModeKey,
                 PlanetGaugeAttributeMode.Normal);
-            float recoveryAmount = PlanetGaugeValueRules.SanitizeRecoveryAmount(
-                evnt.Get<float>(PlanetGaugeLevelEventRegistry.RecoveryAmountPercentKey, 0f));
-            float warningOffsetAngle = PlanetGaugeValueRules.SanitizeWarningOffsetAngle(
-                evnt.Get<float>(PlanetGaugeLevelEventRegistry.WarningOffsetAngleKey, 0f));
+            float recoveryAmount = PlanetGaugeFloatRules.RecoveryAmount.Read(evnt);
+            float warningOffsetAngle = PlanetGaugeFloatRules.WarningOffsetAngle.Read(evnt);
             bool createWarning = mode == PlanetGaugeAttributeMode.ForceRecovery
-                && IsPropertyEnabled(evnt, PlanetGaugeLevelEventRegistry.AttributeModeKey)
+                && PlanetGaugeEventRegistration.IsPropertyEnabled(evnt, PlanetGaugeLevelEventRegistry.AttributeModeKey)
                 && !Mathf.Approximately(recoveryAmount, 0f)
                 && warningOffsetAngle < 0f;
 
@@ -153,14 +154,6 @@ namespace PlanetGauge
                     "SetPlanetGauge 사전 경고 효과를 만들지 못해 경고 없이 계속합니다.",
                     exception);
             }
-        }
-
-        private static bool IsPropertyEnabled(LevelEvent levelEvent, string propertyName)
-        {
-            bool disabled;
-            return levelEvent.disabled == null
-                || !levelEvent.disabled.TryGetValue(propertyName, out disabled)
-                || !disabled;
         }
     }
 }

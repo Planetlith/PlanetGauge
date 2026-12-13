@@ -1,10 +1,5 @@
 using System;
-using System.Collections.Generic;
-using System.IO;
-using System.Reflection;
 using ADOFAI;
-using ADOFAI.LevelEditor.Controls;
-using HarmonyLib;
 using UnityEngine;
 
 namespace PlanetGauge
@@ -47,13 +42,13 @@ namespace PlanetGauge
             float failOverload,
             float failMiss)
         {
-            XPerfect = PlanetGaugeValueRules.SanitizeJudgementDelta(xPerfect, GaugeRuntime.PerfectDelta);
-            Perfect = PlanetGaugeValueRules.SanitizeJudgementDelta(perfect, GaugeRuntime.XPlanetGaugePerfectDelta);
-            EarlyLatePerfect = PlanetGaugeValueRules.SanitizeJudgementDelta(earlyLatePerfect, GaugeRuntime.EarlyPerfectDelta);
-            VeryEarlyLate = PlanetGaugeValueRules.SanitizeJudgementDelta(veryEarlyLate, GaugeRuntime.VeryEarlyDelta);
-            TooEarly = PlanetGaugeValueRules.SanitizeJudgementDelta(tooEarly, GaugeRuntime.TooEarlyDelta);
-            FailOverload = PlanetGaugeValueRules.SanitizeJudgementDelta(failOverload, GaugeRuntime.FailOverloadDelta);
-            FailMiss = PlanetGaugeValueRules.SanitizeJudgementDelta(failMiss, GaugeRuntime.FailMissDelta);
+            XPerfect = PlanetGaugeValueRules.SanitizeFinite(xPerfect, GaugeRuntime.PerfectDelta);
+            Perfect = PlanetGaugeValueRules.SanitizeFinite(perfect, GaugeRuntime.XPlanetGaugePerfectDelta);
+            EarlyLatePerfect = PlanetGaugeValueRules.SanitizeFinite(earlyLatePerfect, GaugeRuntime.EarlyPerfectDelta);
+            VeryEarlyLate = PlanetGaugeValueRules.SanitizeFinite(veryEarlyLate, GaugeRuntime.VeryEarlyDelta);
+            TooEarly = PlanetGaugeValueRules.SanitizeFinite(tooEarly, GaugeRuntime.TooEarlyDelta);
+            FailOverload = PlanetGaugeValueRules.SanitizeFinite(failOverload, GaugeRuntime.FailOverloadDelta);
+            FailMiss = PlanetGaugeValueRules.SanitizeFinite(failMiss, GaugeRuntime.FailMissDelta);
         }
 
         internal float XPerfect { get; }
@@ -63,6 +58,18 @@ namespace PlanetGauge
         internal float TooEarly { get; }
         internal float FailOverload { get; }
         internal float FailMiss { get; }
+
+        internal static PlanetGaugeJudgementDeltas Read(LevelEvent levelEvent)
+        {
+            return new PlanetGaugeJudgementDeltas(
+                PlanetGaugeFloatRules.DeltaXPerfect.Read(levelEvent),
+                PlanetGaugeFloatRules.DeltaPerfect.Read(levelEvent),
+                PlanetGaugeFloatRules.DeltaEarlyLatePerfect.Read(levelEvent),
+                PlanetGaugeFloatRules.DeltaVeryEarlyLate.Read(levelEvent),
+                PlanetGaugeFloatRules.DeltaTooEarly.Read(levelEvent),
+                PlanetGaugeFloatRules.DeltaFailOverload.Read(levelEvent),
+                PlanetGaugeFloatRules.DeltaFailMiss.Read(levelEvent));
+        }
 
         internal bool EqualsApproximate(PlanetGaugeJudgementDeltas other)
         {
@@ -119,35 +126,6 @@ namespace PlanetGauge
             false,
             false,
             PlanetGaugeJudgementDeltas.Default);
-
-        internal PlanetGaugeEventSettings(
-            bool recoveryBlocked,
-            PlanetGaugeRateChannel recoveryRate,
-            PlanetGaugeRateChannel damageRate,
-            float configuredIncreasePercent,
-            float configuredDecreasePercent,
-            float configuredBothPercent,
-            bool blindfoldEnabled,
-            bool failureProtection,
-            bool recoveryCapEnabled,
-            float recoveryCapPercent,
-            bool xPlanetGaugeEnabled)
-            : this(
-                recoveryBlocked,
-                recoveryRate,
-                damageRate,
-                configuredIncreasePercent,
-                configuredDecreasePercent,
-                configuredBothPercent,
-                blindfoldEnabled,
-                failureProtection,
-                recoveryCapEnabled,
-                recoveryCapPercent,
-                xPlanetGaugeEnabled,
-                false,
-                PlanetGaugeJudgementDeltas.Default)
-        {
-        }
 
         internal PlanetGaugeEventSettings(
             bool recoveryBlocked,
@@ -229,10 +207,6 @@ namespace PlanetGauge
 
     internal static class PlanetGaugeValueRules
     {
-        internal static float SanitizeJudgementDelta(float value, float fallback)
-        {
-            return SanitizeFinite(value, fallback);
-        }
         internal static float SanitizeMultiplier(float value)
         {
             return SanitizeMinimum(value, 100f, 0f);
@@ -283,7 +257,7 @@ namespace PlanetGauge
             return Mathf.Max(value, minimum);
         }
 
-        private static float SanitizeFinite(float value, float fallback)
+        internal static float SanitizeFinite(float value, float fallback)
         {
             return float.IsNaN(value) || float.IsInfinity(value)
                 ? fallback
@@ -291,8 +265,90 @@ namespace PlanetGauge
         }
     }
 
+    /// <summary>SetPlanetGauge Float 속성 하나의 저장 키·기본값·보정 규칙.</summary>
+    internal sealed class PlanetGaugeFloatRule
+    {
+        private readonly Func<float, float> sanitize;
+
+        internal PlanetGaugeFloatRule(string key, float defaultValue, Func<float, float> sanitize)
+        {
+            Key = key;
+            Default = defaultValue;
+            this.sanitize = sanitize;
+        }
+
+        internal string Key { get; }
+        internal float Default { get; }
+
+        internal float Sanitize(float value)
+        {
+            return sanitize(value);
+        }
+
+        internal float Read(LevelEvent levelEvent)
+        {
+            return sanitize(levelEvent.Get<float>(Key, Default));
+        }
+    }
+
     /// <summary>
-    /// Assembly-CSharp의 LevelEventInfo/PropertyInfo 계약에 PlanetGauge 이벤트를 등록한다.
-    /// 네이티브 enum을 수정할 수 없으므로 충돌 가능성이 낮은 고정 숫자 ID를 사용한다.
+    /// SetPlanetGauge Float 속성 보정의 단일 원본. 에디터 입력 확정, Encode, 이벤트 Decode,
+    /// .plgg 가져오기/내보내기가 모두 이 표를 사용한다. 저장 키는 변경하지 않는다.
     /// </summary>
+    internal static class PlanetGaugeFloatRules
+    {
+        internal static readonly PlanetGaugeFloatRule Multiplier = new PlanetGaugeFloatRule(
+            PlanetGaugeLevelEventRegistry.MultiplierPercentKey, 100f, PlanetGaugeValueRules.SanitizeMultiplier);
+        internal static readonly PlanetGaugeFloatRule RecoveryAmount = new PlanetGaugeFloatRule(
+            PlanetGaugeLevelEventRegistry.RecoveryAmountPercentKey, 0f, PlanetGaugeValueRules.SanitizeRecoveryAmount);
+        internal static readonly PlanetGaugeFloatRule WarningOffsetAngle = new PlanetGaugeFloatRule(
+            PlanetGaugeLevelEventRegistry.WarningOffsetAngleKey, 0f, PlanetGaugeValueRules.SanitizeWarningOffsetAngle);
+        internal static readonly PlanetGaugeFloatRule WarningPulseBeats = new PlanetGaugeFloatRule(
+            PlanetGaugeLevelEventRegistry.WarningPulseBeatsKey, 0.5f, PlanetGaugeValueRules.SanitizeWarningPulseBeats);
+        internal static readonly PlanetGaugeFloatRule RecoveryCap = new PlanetGaugeFloatRule(
+            PlanetGaugeLevelEventRegistry.RecoveryCapPercentKey, 100f, PlanetGaugeValueRules.SanitizeRecoveryCap);
+
+        internal static readonly PlanetGaugeFloatRule DeltaXPerfect = Delta(
+            PlanetGaugeLevelEventRegistry.DeltaXPerfectKey, GaugeRuntime.PerfectDelta);
+        internal static readonly PlanetGaugeFloatRule DeltaPerfect = Delta(
+            PlanetGaugeLevelEventRegistry.DeltaPerfectKey, GaugeRuntime.XPlanetGaugePerfectDelta);
+        internal static readonly PlanetGaugeFloatRule DeltaEarlyLatePerfect = Delta(
+            PlanetGaugeLevelEventRegistry.DeltaEarlyLatePerfectKey, GaugeRuntime.EarlyPerfectDelta);
+        internal static readonly PlanetGaugeFloatRule DeltaVeryEarlyLate = Delta(
+            PlanetGaugeLevelEventRegistry.DeltaVeryEarlyLateKey, GaugeRuntime.VeryEarlyDelta);
+        internal static readonly PlanetGaugeFloatRule DeltaTooEarly = Delta(
+            PlanetGaugeLevelEventRegistry.DeltaTooEarlyKey, GaugeRuntime.TooEarlyDelta);
+        internal static readonly PlanetGaugeFloatRule DeltaFailOverload = Delta(
+            PlanetGaugeLevelEventRegistry.DeltaFailOverloadKey, GaugeRuntime.FailOverloadDelta);
+        internal static readonly PlanetGaugeFloatRule DeltaFailMiss = Delta(
+            PlanetGaugeLevelEventRegistry.DeltaFailMissKey, GaugeRuntime.FailMissDelta);
+
+        internal static readonly PlanetGaugeFloatRule[] All =
+        {
+            Multiplier, RecoveryAmount, WarningOffsetAngle, WarningPulseBeats, RecoveryCap,
+            DeltaXPerfect, DeltaPerfect, DeltaEarlyLatePerfect, DeltaVeryEarlyLate,
+            DeltaTooEarly, DeltaFailOverload, DeltaFailMiss
+        };
+
+        internal static PlanetGaugeFloatRule Find(string key)
+        {
+            for (int index = 0; index < All.Length; index++)
+            {
+                if (string.Equals(All[index].Key, key, StringComparison.Ordinal))
+                {
+                    return All[index];
+                }
+            }
+
+            return null;
+        }
+
+        private static PlanetGaugeFloatRule Delta(string key, float defaultValue)
+        {
+            return new PlanetGaugeFloatRule(
+                key,
+                defaultValue,
+                value => PlanetGaugeValueRules.SanitizeFinite(value, defaultValue));
+        }
+    }
 }

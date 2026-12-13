@@ -44,8 +44,6 @@ namespace PlanetGauge
         private static string lastFiredTag;
         private static int totalFireCount;
 
-        internal static Action<string> DiagnosticTagFired { get; set; }
-
         internal static bool HasActiveRule { get { return activeRules.Count > 0; } }
         internal static int ActiveRuleCount { get { return activeRules.Count; } }
         internal static int IndexedTagCount { get { return tagEffects.Count; } }
@@ -99,13 +97,6 @@ namespace PlanetGauge
             }
 
             return builder.ToString();
-        }
-
-        internal static PlanetGaugeConditionalRule[] GetActiveRulesSnapshot()
-        {
-            return activeRules.Count == 0
-                ? Array.Empty<PlanetGaugeConditionalRule>()
-                : activeRules.ToArray();
         }
 
         internal static bool IsNoneTag(string tag)
@@ -445,10 +436,6 @@ namespace PlanetGauge
                 string tag = tags[tagIndex];
                 lastFiredTag = tag;
                 totalFireCount++;
-                if (DiagnosticTagFired != null)
-                {
-                    DiagnosticTagFired(tag);
-                }
 
                 List<ffxPlusBase> effects;
                 if (!tagEffects.TryGetValue(tag, out effects) || effects == null || effects.Count == 0)

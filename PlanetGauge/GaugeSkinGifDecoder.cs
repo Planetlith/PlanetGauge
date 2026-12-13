@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using DrawingBitmap = System.Drawing.Bitmap;
 using DrawingColor = System.Drawing.Color;
@@ -31,8 +31,6 @@ namespace PlanetGauge
 
     internal static class GaugeSkinGifDecoder
     {
-        private const int MaximumFrameCount = 600;
-        private const long MaximumDecodedFrameBytes = 64L * 1024L * 1024L;
         private const int FrameDelayPropertyId = 0x5100;
 
         internal static GaugeSkinGifFrames Decode(byte[] bytes)
@@ -54,17 +52,9 @@ namespace PlanetGauge
 
                 FrameDimension timeDimension = FrameDimension.Time;
                 int frameCount = image.GetFrameCount(timeDimension);
-                if (frameCount <= 0 || frameCount > MaximumFrameCount)
+                if (frameCount <= 0)
                 {
                     throw new InvalidDataException(LocalizedStrings.GifFrameCountInvalid);
-                }
-
-                long pixelCount = (long)width * height;
-                if (pixelCount <= 0
-                    || pixelCount > int.MaxValue
-                    || pixelCount > MaximumDecodedFrameBytes / 4L / frameCount)
-                {
-                    throw new InvalidDataException(LocalizedStrings.GifAnimationTooLarge);
                 }
 
                 float[] frameDurations = ReadFrameDurations(image, frameCount);

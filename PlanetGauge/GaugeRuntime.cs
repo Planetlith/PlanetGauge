@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using UnityEngine;
 
 namespace PlanetGauge
@@ -58,7 +58,6 @@ namespace PlanetGauge
         internal static bool IsRecoveringFailure { get { return failureRecoveryDepth > 0; } }
         internal static bool IsForcingDeath { get { return forcingDeath; } }
         internal static bool IsFrozen { get { return frozen; } }
-        internal static bool IsRuntimeFaulted { get { return runtimeFaulted; } }
         internal static bool IsLevelCompleted { get { return levelCompleted; } }
         internal static bool IsXPlanetGaugeActive
         {
@@ -403,33 +402,12 @@ namespace PlanetGauge
 
         private static bool ApplyDelta(double rawDelta, HitMargin judgement, bool automatic)
         {
-            double delta = TransformDelta(rawDelta);
             double previous = Current;
-            double next = delta > 0d
-                ? (Current >= RecoveryMaximum ? Current : Math.Min(RecoveryMaximum, Current + delta))
-                : Current + delta;
+            bool depleted;
+            bool shouldDie;
+            double value = ResolveNext(StepTowards(TransformDelta(rawDelta), RecoveryMaximum), out depleted, out shouldDie);
 
-            scrController controller = scrController.instance;
-            bool shouldDie = false;
-            if (next > 0f)
-            {
-                Current = next;
-            }
-            else if (controller != null && Main.IsActualNoFail(controller))
-            {
-                Current = Math.Max(NoFailMinimumGauge, next);
-                frozen = true;
-                RevealBlindfold();
-            }
-            else
-            {
-                Current = 0f;
-                frozen = true;
-                shouldDie = true;
-                RevealBlindfold();
-            }
-
-            double actual = Current - previous;
+            double actual = value - previous;
             if (automatic)
             {
                 autoTotal += actual;
@@ -440,111 +418,118 @@ namespace PlanetGauge
                 if (index >= 0) judgementTotals[index] += actual;
             }
 
-            PlanetGaugeConditionalEventRuntime.OnGaugeChanged(
-                previous,
-                Current,
-                initialVfxScrubDepth > 0);
-
+            SetGauge(value, depleted);
             return shouldDie;
         }
 
         private static bool ApplyForcedRecovery(float amount, bool allowOverhealing)
         {
+            double next;
+            if (!TryGetForcedRecoveryNext(amount, allowOverhealing, out next))
+            {
+                return false;
+            }
+
+            bool depleted;
+            bool shouldDie;
+            double value = ResolveNext(next, out depleted, out shouldDie);
+            SetGauge(value, depleted);
+            return shouldDie;
+        }
+
+        private static void ApplyProtectedFailureGaugeDeath(HitMargin judgement)
+        {
+            int index = GetTotalIndex(judgement);
+            if (index >= 0)
+            {
+                judgementTotals[index] -= Current;
+            }
+
+            // 실제 노페일에서 보호 없는 실패는 노페일 최소값이 아니라 0으로 동결한다.
+            SetGauge(0d, true);
+        }
+
+        internal static float PreviewForcedRecovery(float amount, bool allowOverhealing)
+        {
+            double next;
+            if (!TryGetForcedRecoveryNext(amount, allowOverhealing, out next))
+            {
+                return (float)Current;
+            }
+
+            bool depleted;
+            bool shouldDie;
+            return (float)ResolveNext(next, out depleted, out shouldDie);
+        }
+
+        /// <summary>강제 회복 후보 값. 동결 중이거나 변화량이 0이면 false.</summary>
+        private static bool TryGetForcedRecoveryNext(float amount, bool allowOverhealing, out double next)
+        {
+            next = Current;
             if (frozen)
             {
                 return false;
             }
 
-            double previous = Current;
             double delta = PlanetGaugeValueRules.SanitizeRecoveryAmount(amount);
             if (Mathf.Approximately((float)delta, 0f))
             {
                 return false;
             }
 
-            double maximum = GetForcedRecoveryMaximum(allowOverhealing);
-            double next = delta > 0d
-                ? (Current >= maximum ? Current : Math.Min(maximum, Current + delta))
-                : Current + delta;
-
-            scrController controller = scrController.instance;
-            if (next > 0f)
-            {
-                Current = next;
-                PlanetGaugeConditionalEventRuntime.OnGaugeChanged(
-                    previous,
-                    Current,
-                    initialVfxScrubDepth > 0);
-                return false;
-            }
-
-            if (controller != null && Main.IsActualNoFail(controller))
-            {
-                Current = Math.Max(NoFailMinimumGauge, next);
-                frozen = true;
-                RevealBlindfold();
-                PlanetGaugeConditionalEventRuntime.OnGaugeChanged(
-                    previous,
-                    Current,
-                    initialVfxScrubDepth > 0);
-                return false;
-            }
-
-            Current = 0f;
-            frozen = true;
-            RevealBlindfold();
-            PlanetGaugeConditionalEventRuntime.OnGaugeChanged(
-                previous,
-                Current,
-                initialVfxScrubDepth > 0);
+            next = StepTowards(delta, GetForcedRecoveryMaximum(allowOverhealing));
             return true;
         }
 
-        private static void ApplyProtectedFailureGaugeDeath(HitMargin judgement)
+        /// <summary>회복은 maximum을 넘지 않게(이미 넘었으면 유지), 감소는 그대로 더한 후보 값.</summary>
+        private static double StepTowards(double delta, double maximum)
+        {
+            if (delta > 0d)
+            {
+                return Current >= maximum ? Current : Math.Min(maximum, Current + delta);
+            }
+
+            return Current + delta;
+        }
+
+        /// <summary>
+        /// 후보 값을 실제 반영 값으로 바꾸는 순수 계산. 0 이하이면 체력이 소진(depleted)되며,
+        /// 실제 노페일이면 노페일 최소값에서 멈추고 아니면 0이 되어 사망(shouldDie)한다.
+        /// </summary>
+        private static double ResolveNext(double next, out bool depleted, out bool shouldDie)
+        {
+            depleted = next <= 0d;
+            shouldDie = false;
+            if (!depleted)
+            {
+                return next;
+            }
+
+            scrController controller = scrController.instance;
+            if (controller != null && Main.IsActualNoFail(controller))
+            {
+                return Math.Max(NoFailMinimumGauge, next);
+            }
+
+            shouldDie = true;
+            return 0d;
+        }
+
+        /// <summary>체력 반영의 단일 경로: 값 저장, 소진 시 동결·블라인드 해제, 조건부 이벤트 통지.</summary>
+        private static void SetGauge(double value, bool depleted)
         {
             double previous = Current;
-            Current = 0f;
-            frozen = true;
-            RevealBlindfold();
-
-            int index = GetTotalIndex(judgement);
-            if (index >= 0)
+            Current = value;
+            if (depleted)
             {
-                judgementTotals[index] += Current - previous;
+                frozen = true;
+                RevealBlindfold();
             }
 
             PlanetGaugeConditionalEventRuntime.OnGaugeChanged(
                 previous,
                 Current,
                 initialVfxScrubDepth > 0);
-        }
-
-        internal static float PreviewForcedRecovery(float amount, bool allowOverhealing)
-        {
-            if (frozen)
-            {
-                return (float)Current;
-            }
-
-            float delta = PlanetGaugeValueRules.SanitizeRecoveryAmount(amount);
-            if (Mathf.Approximately(delta, 0f))
-            {
-                return (float)Current;
-            }
-
-            double maximum = GetForcedRecoveryMaximum(allowOverhealing);
-            double next = delta > 0f
-                ? (Current >= maximum ? Current : Math.Min(maximum, Current + delta))
-                : Current + delta;
-            if (next > 0f)
-            {
-                return (float)next;
-            }
-
-            scrController controller = scrController.instance;
-            return controller != null && Main.IsActualNoFail(controller)
-                ? (float)Math.Max(NoFailMinimumGauge, next)
-                : 0f;
         }
 
         private static double GetForcedRecoveryMaximum(bool allowOverhealing)

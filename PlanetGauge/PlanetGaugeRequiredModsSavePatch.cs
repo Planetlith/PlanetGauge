@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections;
 using System.Collections.Generic;
 using HarmonyLib;
@@ -11,6 +11,11 @@ namespace PlanetGauge
     [HarmonyPatch(typeof(scnEditor), nameof(scnEditor.SaveLevel))]
     internal static class PlanetGaugeRequiredModsSavePatch
     {
+        private static bool Prepare()
+        {
+            return PlanetGaugeFeatures.RequiredMods;
+        }
+
         private const string RequiredModsKey = "requiredMods";
         private const string PlanetGaugeModId = "PlanetGauge";
 
@@ -72,10 +77,7 @@ namespace PlanetGauge
                     continue;
                 }
 
-                int eventId = (int)levelEvent.eventType;
-                if (eventId == PlanetGaugeLevelEventRegistry.NumericEventId
-                    || eventId == PlanetGaugeSkinLevelEventRegistry.NumericEventId
-                    || eventId == PlanetGaugeConditionalLevelEventRegistry.NumericEventId)
+                if (PlanetGaugeEventCatalog.FindByType(levelEvent.eventType) != null)
                 {
                     return true;
                 }
@@ -131,6 +133,11 @@ namespace PlanetGauge
     [HarmonyPatch(typeof(scnEditor), nameof(scnEditor.SaveLevelAs))]
     internal static class PlanetGaugeRequiredModsSaveAsPatch
     {
+        private static bool Prepare()
+        {
+            return PlanetGaugeFeatures.RequiredMods;
+        }
+
         [HarmonyPrefix]
         private static void SaveLevelAsPrefix(scnEditor __instance)
         {

@@ -1,4 +1,4 @@
-namespace PlanetGauge
+﻿namespace PlanetGauge
 {
     internal static class KoreanStrings // 손번역 작업을 위해 영어 원문과 동일한 초기값을 유지한다.
     {
@@ -166,16 +166,12 @@ namespace PlanetGauge
         internal const string FrameImageAsset = "틀장식 이미지";
         internal const string FileNotFound = "{0} 파일을 찾을 수 없습니다.";
         internal const string FileMustBeSupportedImage = "{0} 파일은 PNG, JPG, JPEG 또는 GIF여야 합니다.";
-        internal const string ImageVeryLarge = "{0}가 매우 큽니다. ({1}x{2}, 파일 {3} MiB, 디코딩 예상 {4} MiB). 메모리 사용량이 크게 증가할 수 있습니다.";
         internal const string TextureConversionFailed = "{0}를 Unity Texture2D로 변환하지 못했습니다.";
         internal const string ImageFullyTransparent = "{0}는 완전히 투명합니다.";
         internal const string LoadImageMethodMissing = "UnityEngine.ImageConversion.LoadImage(Texture2D, byte[], bool)을 찾을 수 없습니다.";
-        internal const string ImageHeaderTooShort = "이미지 헤더가 너무 짧습니다.";
-        internal const string ImageHeaderInvalid = "이미지 헤더가 올바르지 않거나 파일 확장자와 일치하지 않습니다.";
         internal const string ImageDimensionsInvalid = "이미지 크기가 유효하지 않습니다.";
         internal const string GifHeaderInvalid = "GIF 헤더가 올바르지 않습니다.";
         internal const string GifFrameCountInvalid = "GIF 프레임 수가 올바르지 않거나 지원 한도 600개를 초과했습니다.";
-        internal const string GifAnimationTooLarge = "GIF 애니메이션이 너무 큽니다. 디코딩 이미지의 최대 크기는 64 MiB입니다.";
         internal const string GifPixelsInvalid = "GIF 프레임 픽셀 데이터가 올바르지 않습니다.";
 
         internal const string RecoveryAmountNote = "음수로 설정하면 체력이 감소합니다.";

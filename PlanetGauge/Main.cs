@@ -3,6 +3,7 @@ using System.Reflection;
 using HarmonyLib;
 using UnityModManagerNet;
 
+
 namespace PlanetGauge
 {
     /// <summary>
@@ -39,12 +40,16 @@ namespace PlanetGauge
 
         internal static string ModDirectory { get; private set; }
 
+        /// <summary>UMM이 읽은 Info.json의 Version. 모드 버전의 단일 원본이다.</summary>
+        internal static string ModVersion { get; private set; }
+
         public static bool Load(UnityModManager.ModEntry modEntry)
         {
             // Load는 등록만 수행한다. 게임 코드를 바꾸는 패치는 사용자가 모드를 켤 때 적용한다.
             Logger = modEntry.Logger;
             currentModEntry = modEntry;
             ModDirectory = modEntry.Path;
+            ModVersion = modEntry.Info == null ? null : modEntry.Info.Version;
             try
             {
                 ADOStartup.ModWasAdded(modEntry.Info.Id);
@@ -115,13 +120,13 @@ namespace PlanetGauge
 
             Settings.InitializeLanguageFromGameIfNeeded();
 
-            ValidateRequiredGameApi();
+            ValidateRequiredGameFields();
 
             // 등록부터 런타임 호스트 생성까지 하나의 트랜잭션으로 취급한다.
+            // 핵심 패치 대상이 없으면 PatchAll이 예외를 던져 활성화를 취소한다.
+            // 부가 기능 패치는 각 클래스의 Prepare가 PlanetGaugeFeatures로 개별 비활성화한다.
             harmony = new Harmony(modEntry.Info.Id);
-            bool eventWasRegistered = PlanetGaugeLevelEventRegistry.IsRegistered;
-            bool skinEventWasRegistered = PlanetGaugeSkinLevelEventRegistry.IsRegistered;
-            bool conditionalEventWasRegistered = PlanetGaugeConditionalLevelEventRegistry.IsRegistered;
+            bool[] eventsWereRegistered = PlanetGaugeEventCatalog.SnapshotRegistered();
             try
             {
                 harmony.PatchAll(typeof(Main).Assembly);
@@ -133,20 +138,17 @@ namespace PlanetGauge
                 GaugeSkinManager.LoadEnabledSettings(Settings);
                 GaugeHudFontManager.LoadEnabledSettings(Settings);
 
-                bool eventRegistered = PlanetGaugeLevelEventRegistry.TryRegister();
-                bool skinEventRegistered = PlanetGaugeSkinLevelEventRegistry.TryRegister();
-                bool conditionalEventRegistered = PlanetGaugeConditionalLevelEventRegistry.TryRegister();
-                if ((!eventRegistered || !skinEventRegistered || !conditionalEventRegistered) && Logger != null)
+                bool alreadyRegistered = PlanetGaugeEventCatalog.AllRegistered();
+                if (!PlanetGaugeEventCatalog.TryRegisterAll())
                 {
                     Logger.Log(
                         "레벨 이벤트 사전 초기화를 기다립니다. "
                         + "ADOStartup.SetupLevelEventsInfo 완료 후 PlanetGauge 커스텀 이벤트를 등록합니다.");
                 }
-                else if (Logger != null && (!eventWasRegistered || !skinEventWasRegistered || !conditionalEventWasRegistered))
+                else if (!alreadyRegistered)
                 {
                     Logger.Log("PlanetGauge 커스텀 이벤트를 즉시 등록했습니다.");
                 }
-
             }
             catch
             {
@@ -159,150 +161,23 @@ namespace PlanetGauge
                 GaugeHudFontManager.Dispose();
                 harmony.UnpatchAll(harmony.Id);
                 harmony = null;
-                if (!eventWasRegistered)
-                {
-                    PlanetGaugeLevelEventRegistry.RollbackRegistration();
-                }
-
-                if (!skinEventWasRegistered)
-                {
-                    PlanetGaugeSkinLevelEventRegistry.RollbackRegistration();
-                }
-
-                if (!conditionalEventWasRegistered)
-                {
-                    PlanetGaugeConditionalLevelEventRegistry.RollbackRegistration();
-                }
-
+                PlanetGaugeEventCatalog.RollbackExcept(eventsWereRegistered);
                 throw;
             }
 
             Logger.Log("PlanetGauge가 활성화되었습니다.");
         }
 
-        private static void ValidateRequiredGameApi()
+        /// <summary>
+        /// 핵심 기능이 직접 읽고 쓰는 게임 필드. 패치 대상 메서드와 달리 Harmony가 확인하지 않으므로
+        /// 없으면 실행 중 MissingFieldException이 나기 전에 활성화 단계에서 거부한다.
+        /// </summary>
+        private static void ValidateRequiredGameFields()
         {
-            RequireMethod(typeof(scnEditor), nameof(scnEditor.Play), Type.EmptyTypes);
-            RequireMethod(
-                typeof(scnGame),
-                nameof(scnGame.Play),
-                new[] { typeof(int), typeof(bool) });
-            RequireMethod(
-                typeof(scrVfxPlus),
-                nameof(scrVfxPlus.ScrubToTime),
-                new[] { typeof(float) });
-            RequireMethod(
-                typeof(scnEditor),
-                nameof(scnEditor.SwitchToEditMode),
-                new[] { typeof(bool) });
-            RequireMethod(
-                typeof(scrPlanet),
-                nameof(scrPlanet.SwitchChosen),
-                new[] { typeof(long?) });
-            RequireMethod(typeof(scrMarginTracker), nameof(scrMarginTracker.AddHit), new[] { typeof(HitMargin) });
-            RequireMethod(typeof(scrPlayer), "CheckPostHoldFail", new[] { typeof(long?) });
-            RequireMethod(
-                typeof(scrController),
-                nameof(scrController.OnLandOnPortal),
-                new[] { typeof(scrPlanet), typeof(Portal), typeof(string) });
-            RequireMethod(
-                typeof(scrPlayer),
-                nameof(scrPlayer.Die),
-                new[] { typeof(bool), typeof(bool), typeof(string), typeof(bool) });
-            RequireMethod(
-                typeof(scrController),
-                nameof(scrController.Restart),
-                new[] { typeof(bool) });
-            RequireMethod(
-                typeof(scrController),
-                nameof(scrController.ResetCustomLevel),
-                new[] { typeof(bool) });
-
-            RequireField(typeof(scnEditor), nameof(scnEditor.buttonNoFail));
-            RequireField(typeof(scrController), nameof(scrController.noFail));
-            RequireField(typeof(scrController), nameof(scrController.noFailInfiniteMargin));
-            RequireField(typeof(scrPlayer), nameof(scrPlayer.failBar));
-
-            PlanetGaugeLevelEventRegistry.ValidateRequiredGameApi();
-            PlanetGaugeMapSettingsTransfer.ValidateRequiredGameApi();
-            RequireMethod(
-                typeof(scnGame),
-                nameof(scnGame.ApplyEventsToFloors),
-                new[]
-                {
-                    typeof(System.Collections.Generic.List<scrFloor>),
-                    typeof(ADOFAI.LevelData),
-                    typeof(scrLevelMaker),
-                    typeof(System.Collections.Generic.List<ADOFAI.LevelEvent>)
-                });
-            RequireMethod(
-                typeof(scnGame),
-                nameof(scnGame.PrepVfx),
-                new[]
-                {
-                    typeof(System.Collections.Generic.List<scrFloor>),
-                    typeof(int),
-                    typeof(System.Collections.Generic.List<ADOFAI.LevelEvent>),
-                    typeof(bool)
-                });
-            RequireMethod(
-                typeof(ffxPlusBase),
-                nameof(ffxPlusBase.StartEffect),
-                new[] { typeof(scrPlanet) });
-            RequireMethod(
-                typeof(ffxPlusBase),
-                nameof(ffxPlusBase.StartEffectWithOffset),
-                new[] { typeof(scrPlanet) });
-            RequireField(typeof(ffxPlusBase), nameof(ffxPlusBase.runManually));
-            RequireField(typeof(ffxPlusBase), nameof(ffxPlusBase.sourceLevelEvent));
-            RequireField(typeof(ffxPlusBase), nameof(ffxPlusBase.degreeOffset));
-            RequireMethod(
-                typeof(RDUtils),
-                nameof(RDUtils.IsNoneConditionalTag),
-                new[] { typeof(string) });
-            RequireMethod(
-                typeof(RDEditorUtils),
-                nameof(RDEditorUtils.CheckModsDependency),
-                new[] { typeof(object[]) });
-
-            if (AccessTools.Method(typeof(scrDecorationManager), "LateUpdate") == null)
-            {
-                throw new MissingMethodException(
-                    "호환성에 필요한 scrDecorationManager.LateUpdate 메서드를 찾을 수 없습니다.");
-            }
-
-            if (AccessTools.Method(
-                    typeof(scrVisualDecoration),
-                    nameof(scrVisualDecoration.UpdateShader),
-                    new[] { typeof(bool) }) == null)
-            {
-                throw new MissingMethodException(
-                    "호환성에 필요한 scrVisualDecoration.UpdateShader(bool) 메서드를 찾을 수 없습니다.");
-            }
-        }
-
-        private static void RequireMethod(Type type, string name, Type[] parameterTypes)
-        {
-            if (AccessTools.Method(type, name, parameterTypes) == null)
-            {
-                throw new MissingMethodException(
-                    "호환성에 필요한 게임 메서드를 찾을 수 없습니다: "
-                    + type.FullName
-                    + "."
-                    + name);
-            }
-        }
-
-        private static void RequireField(Type type, string name)
-        {
-            if (AccessTools.Field(type, name) == null)
-            {
-                throw new MissingFieldException(
-                    "호환성에 필요한 게임 필드를 찾을 수 없습니다: "
-                    + type.FullName
-                    + "."
-                    + name);
-            }
+            PlanetGaugeFeatures.RequireField(typeof(scnEditor), nameof(scnEditor.buttonNoFail));
+            PlanetGaugeFeatures.RequireField(typeof(scrController), nameof(scrController.noFail));
+            PlanetGaugeFeatures.RequireField(typeof(scrController), nameof(scrController.noFailInfiniteMargin));
+            PlanetGaugeFeatures.RequireField(typeof(scrPlayer), nameof(scrPlayer.failBar));
         }
 
         private static void Disable()

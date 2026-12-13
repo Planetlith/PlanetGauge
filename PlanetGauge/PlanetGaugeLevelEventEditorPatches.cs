@@ -1,6 +1,5 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
-using System.IO;
 using System.Reflection;
 using ADOFAI;
 using ADOFAI.LevelEditor.Controls;
@@ -12,6 +11,11 @@ namespace PlanetGauge
     [HarmonyPatch(typeof(PropertyControl_Toggle), nameof(PropertyControl_Toggle.SelectVar), typeof(string))]
     internal static class PlanetGaugeAmplificationSelectionPatch
     {
+        private static bool Prepare()
+        {
+            return PlanetGaugeFeatures.CustomEvents;
+        }
+
         private struct SelectionState
         {
             internal bool Track;
@@ -91,6 +95,11 @@ namespace PlanetGauge
     [HarmonyPatch(typeof(PropertyControl), nameof(PropertyControl.OnValueChange))]
     internal static class PlanetGaugeRecoveryCapChildrenRefreshPatch
     {
+        private static bool Prepare()
+        {
+            return PlanetGaugeFeatures.CustomEvents;
+        }
+
         private static void Postfix(PropertyControl __instance)
         {
             if (!Main.IsEnabled
@@ -149,6 +158,11 @@ namespace PlanetGauge
     [HarmonyPatch(typeof(ADOStartup), nameof(ADOStartup.SetupLevelEventsInfo))]
     internal static class PlanetGaugeLevelEventSetupPatch
     {
+        private static bool Prepare()
+        {
+            return PlanetGaugeFeatures.CustomEvents;
+        }
+
         private static void Postfix()
         {
             if (!Main.IsEnabled)
@@ -158,20 +172,14 @@ namespace PlanetGauge
 
             try
             {
-                bool settingsWasRegistered = PlanetGaugeLevelEventRegistry.IsRegistered;
-                bool skinWasRegistered = PlanetGaugeSkinLevelEventRegistry.IsRegistered;
-                bool conditionalWasRegistered = PlanetGaugeConditionalLevelEventRegistry.IsRegistered;
-                bool settingsRegistered = PlanetGaugeLevelEventRegistry.TryRegister();
-                bool skinRegistered = PlanetGaugeSkinLevelEventRegistry.TryRegister();
-                bool conditionalRegistered = PlanetGaugeConditionalLevelEventRegistry.TryRegister();
-                if ((!settingsRegistered || !skinRegistered || !conditionalRegistered) && Main.Logger != null)
+                bool alreadyRegistered = PlanetGaugeEventCatalog.AllRegistered();
+                if (!PlanetGaugeEventCatalog.TryRegisterAll())
                 {
                     Main.Logger.Error(
                         "ADOStartup.SetupLevelEventsInfo 실행 후에도 레벨 이벤트 사전이 준비되지 않아 "
                         + "PlanetGauge 커스텀 이벤트를 등록하지 못했습니다.");
                 }
-                else if (Main.Logger != null
-                    && (!settingsWasRegistered || !skinWasRegistered || !conditionalWasRegistered))
+                else if (!alreadyRegistered)
                 {
                     Main.Logger.Log("SetupLevelEventsInfo 완료 후 PlanetGauge 커스텀 이벤트를 등록했습니다.");
                 }
@@ -192,6 +200,11 @@ namespace PlanetGauge
         typeof(string))]
     internal static class PlanetGaugeRecoveryCapVisibilityPatch
     {
+        private static bool Prepare()
+        {
+            return PlanetGaugeFeatures.CustomEvents;
+        }
+
         private static void Postfix(
             ADOFAI.PropertyInfo __instance,
             LevelEvent currentEvent,
@@ -234,6 +247,11 @@ namespace PlanetGauge
         typeof(ADOFAI.PropertyInfo))]
     internal static class PlanetGaugeNoteSpacingPatch
     {
+        private static bool Prepare()
+        {
+            return PlanetGaugeFeatures.CustomEvents;
+        }
+
         private static void Postfix(
             PropertiesPanel __instance,
             string propertyKey,
@@ -278,6 +296,11 @@ namespace PlanetGauge
     [HarmonyPatch(typeof(scnEditor), nameof(scnEditor.LoadEditorProperties))]
     internal static class PlanetGaugeEditorIconPatch
     {
+        private static bool Prepare()
+        {
+            return PlanetGaugeFeatures.CustomEvents;
+        }
+
         private static bool warningLogged;
 
         private static void Prefix()
@@ -286,9 +309,7 @@ namespace PlanetGauge
             {
                 try
                 {
-                    PlanetGaugeLevelEventRegistry.EnsureIcon();
-                    PlanetGaugeSkinLevelEventRegistry.EnsureIcon();
-                    PlanetGaugeConditionalLevelEventRegistry.EnsureIcon();
+                    PlanetGaugeEventCatalog.EnsureIcons();
                 }
                 catch (Exception exception)
                 {
@@ -313,6 +334,11 @@ namespace PlanetGauge
     [HarmonyPatch(typeof(InspectorPanel), nameof(InspectorPanel.ShowTabsForFloor), typeof(int))]
     internal static class PlanetGaugeInspectorSelectionPatch
     {
+        private static bool Prepare()
+        {
+            return PlanetGaugeFeatures.CustomEvents;
+        }
+
         private static void Postfix(InspectorPanel __instance, int floorID)
         {
             if (!Main.IsEnabled
@@ -328,30 +354,26 @@ namespace PlanetGauge
                 return;
             }
 
-            LevelEventType targetType = PlanetGaugeLevelEventRegistry.EventType;
-            List<LevelEvent> events = editor.GetFloorEvents(floorID, targetType);
-            if (events == null || events.Count == 0)
+            foreach (PlanetGaugeEventDescriptor descriptor in PlanetGaugeEventCatalog.All)
             {
-                targetType = PlanetGaugeSkinLevelEventRegistry.EventType;
-                events = editor.GetFloorEvents(floorID, targetType);
-                if (events == null || events.Count == 0)
+                List<LevelEvent> events = editor.GetFloorEvents(floorID, descriptor.EventType);
+                if (events != null && events.Count > 0)
                 {
-                    targetType = PlanetGaugeConditionalLevelEventRegistry.EventType;
-                    events = editor.GetFloorEvents(floorID, targetType);
-                    if (events == null || events.Count == 0)
-                    {
-                        return;
-                    }
+                    __instance.ShowPanel(descriptor.EventType, 0);
+                    return;
                 }
             }
-
-            __instance.ShowPanel(targetType, 0);
         }
     }
 
     [HarmonyPatch]
     internal static class PlanetGaugeLocalizationPatch
     {
+        private static bool Prepare()
+        {
+            return PlanetGaugeFeatures.CustomEvents;
+        }
+
         private static MethodBase TargetMethod()
         {
             return AccessTools.Method(
@@ -398,25 +420,18 @@ namespace PlanetGauge
                 return true;
             }
 
-            if (string.Equals(key, "editor." + PlanetGaugeLevelEventRegistry.NumericEventId, StringComparison.Ordinal)
-                || string.Equals(key, "editor." + PlanetGaugeLevelEventRegistry.EventName, StringComparison.Ordinal))
+            if (key != null && key.StartsWith("editor.", StringComparison.Ordinal))
             {
-                localized = LocalizedStrings.GaugeEventName;
-                return true;
-            }
-
-            if (string.Equals(key, "editor." + PlanetGaugeSkinLevelEventRegistry.NumericEventId, StringComparison.Ordinal)
-                || string.Equals(key, "editor." + PlanetGaugeSkinLevelEventRegistry.EventName, StringComparison.Ordinal))
-            {
-                localized = LocalizedStrings.SkinEventName;
-                return true;
-            }
-
-            if (string.Equals(key, "editor." + PlanetGaugeConditionalLevelEventRegistry.NumericEventId, StringComparison.Ordinal)
-                || string.Equals(key, "editor." + PlanetGaugeConditionalLevelEventRegistry.EventName, StringComparison.Ordinal))
-            {
-                localized = LocalizedStrings.ConditionalEventName;
-                return true;
+                string name = key.Substring("editor.".Length);
+                foreach (PlanetGaugeEventDescriptor descriptor in PlanetGaugeEventCatalog.All)
+                {
+                    if (string.Equals(name, descriptor.NumericKey, StringComparison.Ordinal)
+                        || string.Equals(name, descriptor.EventName, StringComparison.Ordinal))
+                    {
+                        localized = descriptor.GetDisplayName();
+                        return true;
+                    }
+                }
             }
 
             if (key != null && key.IndexOf(nameof(PlanetGaugeConditionalDirection), StringComparison.Ordinal) >= 0)

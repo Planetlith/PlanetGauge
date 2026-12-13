@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Reflection;
@@ -57,33 +57,12 @@ namespace PlanetGauge
 
         internal static LevelEventInfo EventInfo
         {
-            get
-            {
-                if (eventInfo == null)
-                {
-                    eventInfo = CreateEventInfo();
-                }
-
-                return eventInfo;
-            }
+            get { return eventInfo ?? (eventInfo = CreateEventInfo()); }
         }
 
         internal static bool IsRegistered
         {
-            get
-            {
-                if (GCS.levelEventsInfo == null || GCS.levelEventTypeString == null)
-                {
-                    return false;
-                }
-
-                LevelEventInfo registeredInfo;
-                string registeredName;
-                return GCS.levelEventsInfo.TryGetValue(NumericEventId.ToString(), out registeredInfo)
-                    && ReferenceEquals(registeredInfo, eventInfo)
-                    && GCS.levelEventTypeString.TryGetValue(EventType, out registeredName)
-                    && string.Equals(registeredName, EventName, StringComparison.Ordinal);
-            }
+            get { return PlanetGaugeEventRegistration.IsRegistered(NumericEventId, EventName, eventInfo); }
         }
 
         internal static void RefreshLocalization()
@@ -122,95 +101,23 @@ namespace PlanetGauge
 
         private static void SetPropertyLabel(string propertyName, string label)
         {
-            ADOFAI.PropertyInfo property;
-            if (eventInfo.propertiesInfo.TryGetValue(propertyName, out property) && property != null)
-            {
-                property.customLabel = label;
-                if (property.dict != null)
-                {
-                    property.dict["customLabel"] = label;
-                }
-            }
+            PlanetGaugeEventRegistration.SetPropertyLabel(eventInfo, propertyName, label);
         }
 
         internal static bool TryRegister()
         {
-            if (!AreGameRegistriesReady())
+            if (!PlanetGaugeEventRegistration.TryRegister(NumericEventId, EventName, EventInfo))
             {
                 return false;
             }
 
-            LevelEventInfo existingInfo;
-            if (GCS.levelEventsInfo.TryGetValue(NumericEventId.ToString(), out existingInfo)
-                && !ReferenceEquals(existingInfo, EventInfo))
-            {
-                throw new InvalidOperationException(
-                    "커스텀 이벤트 ID " + NumericEventId + "가 다른 이벤트에서 이미 사용 중입니다.");
-            }
-
-            string existingName;
-            if (GCS.levelEventTypeString.TryGetValue(EventType, out existingName)
-                && !string.Equals(existingName, EventName, StringComparison.Ordinal))
-            {
-                throw new InvalidOperationException(
-                    "커스텀 이벤트 ID " + NumericEventId + "가 " + existingName + " 이벤트와 충돌합니다.");
-            }
-
-            // 편집기는 levelEventsInfo.Values를 순회한다. 이름/숫자 키를 둘 다 넣으면 버튼이 중복되므로
-            // undefined enum의 ToString() 결과인 숫자 키 하나만 등록한다.
-            GCS.levelEventsInfo[NumericEventId.ToString()] = EventInfo;
-            GCS.levelEventTypeString[EventType] = EventName;
             EnsureIcon();
             return true;
         }
 
-        private static bool AreGameRegistriesReady()
-        {
-            if (GCS.levelEventsInfo == null || GCS.levelEventTypeString == null)
-            {
-                return false;
-            }
-
-            LevelEventInfo nativeInfo;
-            string nativeName;
-            return GCS.levelEventsInfo.TryGetValue(nameof(LevelEventType.SetSpeed), out nativeInfo)
-                && nativeInfo != null
-                && GCS.levelEventTypeString.TryGetValue(LevelEventType.SetSpeed, out nativeName)
-                && string.Equals(nativeName, nameof(LevelEventType.SetSpeed), StringComparison.Ordinal);
-        }
-
         internal static void RollbackRegistration()
         {
-            if (GCS.levelEventsInfo != null)
-            {
-                LevelEventInfo registeredInfo;
-                if (GCS.levelEventsInfo.TryGetValue(NumericEventId.ToString(), out registeredInfo)
-                    && ReferenceEquals(registeredInfo, eventInfo))
-                {
-                    GCS.levelEventsInfo.Remove(NumericEventId.ToString());
-                }
-            }
-
-            if (GCS.levelEventTypeString != null)
-            {
-                string registeredName;
-                if (GCS.levelEventTypeString.TryGetValue(EventType, out registeredName)
-                    && string.Equals(registeredName, EventName, StringComparison.Ordinal))
-                {
-                    GCS.levelEventTypeString.Remove(EventType);
-                }
-            }
-
-            if (GCS.levelEventIcons != null && registeredIcon != null)
-            {
-                Sprite currentIcon;
-                if (GCS.levelEventIcons.TryGetValue(EventType, out currentIcon)
-                    && ReferenceEquals(currentIcon, registeredIcon))
-                {
-                    GCS.levelEventIcons.Remove(EventType);
-                }
-            }
-
+            PlanetGaugeEventRegistration.Unregister(NumericEventId, EventName, eventInfo, registeredIcon);
             registeredIcon = null;
             DestroyCustomIcon();
             customIconLoadAttempted = false;
@@ -231,21 +138,14 @@ namespace PlanetGauge
                 return;
             }
 
-            if (!GCS.levelEventIcons.TryGetValue(LevelEventType.EventSettings, out icon)
-                && !GCS.levelEventIcons.TryGetValue(LevelEventType.SetSpeed, out icon))
-            {
-                foreach (KeyValuePair<LevelEventType, Sprite> pair in GCS.levelEventIcons)
-                {
-                    icon = pair.Value;
-                    break;
-                }
-            }
-
+            // 외부 아이콘이 없거나 손상된 경우에만 게임의 설정 이벤트 아이콘을 빌린다.
+            icon = PlanetGaugeEventRegistration.BorrowIcon(
+                EventType,
+                LevelEventType.EventSettings,
+                LevelEventType.SetSpeed);
             if (icon != null)
             {
-                // 외부 아이콘이 없거나 손상된 경우에만 게임의 설정 이벤트 아이콘을 빌린다.
                 registeredIcon = icon;
-                GCS.levelEventIcons[EventType] = icon;
             }
         }
 
@@ -285,7 +185,7 @@ namespace PlanetGauge
                 texture.name = "PlanetGauge.EventIcon.Texture";
                 texture.wrapMode = TextureWrapMode.Clamp;
                 texture.filterMode = FilterMode.Bilinear;
-                if (!LoadPng(texture, pngBytes))
+                if (!GaugeSkinManager.LoadPng(texture, pngBytes))
                 {
                     throw new InvalidDataException("PNG 데이터를 Unity Texture2D로 변환하지 못했습니다.");
                 }
@@ -329,31 +229,6 @@ namespace PlanetGauge
             }
         }
 
-        private static bool LoadPng(Texture2D texture, byte[] pngBytes)
-        {
-            // 설치본의 ImageConversionModule은 netstandard 2.1을 참조하므로 net48에서 직접 참조하지 않는다.
-            // 아이콘은 선택 기능이므로 확인된 정확한 오버로드만 런타임에 찾아 호출하고, 없으면 폴백한다.
-            Type imageConversionType = Type.GetType(
-                "UnityEngine.ImageConversion, UnityEngine.ImageConversionModule",
-                false);
-            MethodInfo loadImage = imageConversionType == null
-                ? null
-                : imageConversionType.GetMethod(
-                    "LoadImage",
-                    BindingFlags.Public | BindingFlags.Static,
-                    null,
-                    new[] { typeof(Texture2D), typeof(byte[]), typeof(bool) },
-                    null);
-            if (loadImage == null)
-            {
-                throw new MissingMethodException(
-                    "UnityEngine.ImageConversion.LoadImage(Texture2D, byte[], bool)을 찾을 수 없습니다.");
-            }
-
-            object result = loadImage.Invoke(null, new object[] { texture, pngBytes, true });
-            return result is bool && (bool)result;
-        }
-
         private static void DestroyCustomIcon()
         {
             if (customIcon != null)
@@ -367,81 +242,6 @@ namespace PlanetGauge
                 UnityEngine.Object.Destroy(customIconTexture);
                 customIconTexture = null;
             }
-        }
-
-        internal static void ValidateRequiredGameApi()
-        {
-            RequireMethod(typeof(ADOStartup), nameof(ADOStartup.SetupLevelEventsInfo), Type.EmptyTypes);
-            RequireMethod(typeof(scnEditor), nameof(scnEditor.LoadEditorProperties), Type.EmptyTypes);
-            RequireMethod(
-                typeof(scnEditor),
-                nameof(scnEditor.GetFloorEvents),
-                new[] { typeof(int), typeof(LevelEventType) });
-            RequireMethod(
-                typeof(InspectorPanel),
-                nameof(InspectorPanel.ShowTabsForFloor),
-                new[] { typeof(int) });
-            RequireMethod(
-                typeof(ADOFAI.PropertyInfo),
-                nameof(ADOFAI.PropertyInfo.Validate),
-                new[] { typeof(float) });
-            RequireMethod(
-                typeof(ADOFAI.PropertyInfo),
-                nameof(ADOFAI.PropertyInfo.CheckIfShown),
-                new[] { typeof(LevelEvent), typeof(string) });
-            RequireMethod(
-                typeof(PropertiesPanel),
-                nameof(PropertiesPanel.RenderControl),
-                new[] { typeof(string), typeof(ADOFAI.PropertyInfo) });
-            RequireMethod(
-                typeof(PropertyControl),
-                nameof(PropertyControl.OnValueChange),
-                Type.EmptyTypes);
-            RequireMethod(
-                typeof(PropertyControl),
-                nameof(PropertyControl.UpdateEnabled),
-                Type.EmptyTypes);
-            RequireMethod(
-                typeof(PropertyControl_Toggle),
-                nameof(PropertyControl_Toggle.SelectVar),
-                new[] { typeof(string) });
-            RequireMethod(
-                typeof(scnGame),
-                nameof(scnGame.ApplyEvent),
-                new[]
-                {
-                    typeof(LevelEvent),
-                    typeof(float),
-                    typeof(float),
-                    typeof(List<scrFloor>),
-                    typeof(float),
-                    typeof(int?)
-                });
-
-            if (FindParseEnumMethod() == null)
-            {
-                throw new MissingMethodException(
-                    "호환성에 필요한 RDUtils.ParseEnum<LevelEventType> 메서드를 찾을 수 없습니다.");
-            }
-
-            if (FindLevelEventConstructor() == null)
-            {
-                throw new MissingMethodException(
-                    "호환성에 필요한 LevelEvent 생성자를 찾을 수 없습니다.");
-            }
-
-            RequireMethod(
-                typeof(LevelEvent),
-                nameof(LevelEvent.Decode),
-                new[] { typeof(Dictionary<string, object>), typeof(string), typeof(bool) });
-            RequireMethod(
-                typeof(LevelEvent),
-                nameof(LevelEvent.Encode),
-                new[] { typeof(bool) });
-            RequireMethod(
-                typeof(RDString),
-                nameof(RDString.GetWithCheck),
-                new[] { typeof(string), typeof(bool).MakeByRefType(), typeof(Dictionary<string, object>) });
         }
 
         internal static MethodInfo FindParseEnumMethod()
@@ -590,30 +390,16 @@ namespace PlanetGauge
             AddHudHideShowCondition(disableHudHideAnimation);
             AddProperty(info, disableHudHideAnimation, 8);
 
-            ADOFAI.PropertyInfo multiplier = CreateProperty(
-                info,
-                MultiplierPercentKey,
-                "Float",
-                100f,
-                LocalizedStrings.MultiplierPercentLabel);
-            multiplier.unit = "%";
-            multiplier.float_min = 0f;
-            multiplier.float_max = float.MaxValue;
+            ADOFAI.PropertyInfo multiplier = CreateFloatProperty(
+                info, PlanetGaugeFloatRules.Multiplier, LocalizedStrings.MultiplierPercentLabel, "%", 0f, float.MaxValue);
             multiplier.showIfVals.Add(Tuple.Create(AttributeModeKey, PlanetGaugeAttributeMode.AmplifyDecrease.ToString()));
             multiplier.showIfVals.Add(Tuple.Create(AttributeModeKey, PlanetGaugeAttributeMode.AmplifyIncrease.ToString()));
             multiplier.showIfVals.Add(Tuple.Create(AttributeModeKey, PlanetGaugeAttributeMode.AmplifyBoth.ToString()));
             MakeOptional(multiplier, false);
             AddProperty(info, multiplier, 9);
 
-            ADOFAI.PropertyInfo recoveryAmount = CreateProperty(
-                info,
-                RecoveryAmountPercentKey,
-                "Float",
-                0f,
-                LocalizedStrings.RecoveryAmountLabel);
-            recoveryAmount.unit = "%";
-            recoveryAmount.float_min = float.MinValue;
-            recoveryAmount.float_max = float.MaxValue;
+            ADOFAI.PropertyInfo recoveryAmount = CreateFloatProperty(
+                info, PlanetGaugeFloatRules.RecoveryAmount, LocalizedStrings.RecoveryAmountLabel, "%", float.MinValue, float.MaxValue);
             recoveryAmount.showIfVals.Add(Tuple.Create(
                 AttributeModeKey,
                 PlanetGaugeAttributeMode.ForceRecovery.ToString()));
@@ -634,7 +420,7 @@ namespace PlanetGauge
                 info,
                 WarningOffsetAngleKey,
                 "Float",
-                0f,
+                PlanetGaugeFloatRules.WarningOffsetAngle.Default,
                 LocalizedStrings.WarningOffsetLabel);
             warningOffset.unit = "°";
             warningOffset.float_max = 0f;
@@ -643,15 +429,8 @@ namespace PlanetGauge
                 PlanetGaugeAttributeMode.ForceRecovery.ToString()));
             AddProperty(info, warningOffset, 12);
 
-            ADOFAI.PropertyInfo warningPulse = CreateProperty(
-                info,
-                WarningPulseBeatsKey,
-                "Float",
-                0.5f,
-                LocalizedStrings.WarningPulseLabel);
-            warningPulse.unit = "beats";
-            warningPulse.float_min = 0.0125f;
-            warningPulse.float_max = float.MaxValue;
+            ADOFAI.PropertyInfo warningPulse = CreateFloatProperty(
+                info, PlanetGaugeFloatRules.WarningPulseBeats, LocalizedStrings.WarningPulseLabel, "beats", 0.0125f, float.MaxValue);
             warningPulse.showIfVals.Add(Tuple.Create(
                 AttributeModeKey,
                 PlanetGaugeAttributeMode.ForceRecovery.ToString()));
@@ -684,15 +463,8 @@ namespace PlanetGauge
             MakeOptional(recoveryCapEnabled, false);
             AddProperty(info, recoveryCapEnabled, 16);
 
-            ADOFAI.PropertyInfo recoveryCap = CreateProperty(
-                info,
-                RecoveryCapPercentKey,
-                "Float",
-                100f,
-                LocalizedStrings.RecoveryCapLabel);
-            recoveryCap.unit = "%";
-            recoveryCap.float_min = 0.1f;
-            recoveryCap.float_max = float.MaxValue;
+            ADOFAI.PropertyInfo recoveryCap = CreateFloatProperty(
+                info, PlanetGaugeFloatRules.RecoveryCap, LocalizedStrings.RecoveryCapLabel, "%", 0.1f, float.MaxValue);
             // PropertyInfo.ValueMatch는 Bool 조건에서 소문자 "true"를 요구한다.
             recoveryCap.showIfVals.Add(Tuple.Create(RecoveryCapEnabledKey, "true"));
             AddProperty(info, recoveryCap, 17);
@@ -706,13 +478,13 @@ namespace PlanetGauge
             forceCap.showIfVals.Add(Tuple.Create(RecoveryCapEnabledKey, "true"));
             AddProperty(info, forceCap, 18);
 
-            AddDeltaProperty(info, DeltaXPerfectKey, GaugeRuntime.PerfectDelta, LocalizedStrings.DeltaXPerfectLabel, 19);
-            AddDeltaProperty(info, DeltaPerfectKey, GaugeRuntime.XPlanetGaugePerfectDelta, LocalizedStrings.DeltaPerfectLabel, 20);
-            AddDeltaProperty(info, DeltaEarlyLatePerfectKey, GaugeRuntime.EarlyPerfectDelta, LocalizedStrings.DeltaEarlyLatePerfectLabel, 21);
-            AddDeltaProperty(info, DeltaVeryEarlyLateKey, GaugeRuntime.VeryEarlyDelta, LocalizedStrings.DeltaVeryEarlyLateLabel, 22);
-            AddDeltaProperty(info, DeltaTooEarlyKey, GaugeRuntime.TooEarlyDelta, LocalizedStrings.DeltaTooEarlyLabel, 23);
-            AddDeltaProperty(info, DeltaFailOverloadKey, GaugeRuntime.FailOverloadDelta, LocalizedStrings.DeltaFailOverloadLabel, 24);
-            AddDeltaProperty(info, DeltaFailMissKey, GaugeRuntime.FailMissDelta, LocalizedStrings.DeltaFailMissLabel, 25);
+            AddDeltaProperty(info, PlanetGaugeFloatRules.DeltaXPerfect, LocalizedStrings.DeltaXPerfectLabel, 19);
+            AddDeltaProperty(info, PlanetGaugeFloatRules.DeltaPerfect, LocalizedStrings.DeltaPerfectLabel, 20);
+            AddDeltaProperty(info, PlanetGaugeFloatRules.DeltaEarlyLatePerfect, LocalizedStrings.DeltaEarlyLatePerfectLabel, 21);
+            AddDeltaProperty(info, PlanetGaugeFloatRules.DeltaVeryEarlyLate, LocalizedStrings.DeltaVeryEarlyLateLabel, 22);
+            AddDeltaProperty(info, PlanetGaugeFloatRules.DeltaTooEarly, LocalizedStrings.DeltaTooEarlyLabel, 23);
+            AddDeltaProperty(info, PlanetGaugeFloatRules.DeltaFailOverload, LocalizedStrings.DeltaFailOverloadLabel, 24);
+            AddDeltaProperty(info, PlanetGaugeFloatRules.DeltaFailMiss, LocalizedStrings.DeltaFailMissLabel, 25);
 
             ADOFAI.PropertyInfo deltaAdjustNote = CreateNoteProperty(
                 info,
@@ -728,15 +500,11 @@ namespace PlanetGauge
 
         private static void AddDeltaProperty(
             LevelEventInfo info,
-            string key,
-            float defaultValue,
+            PlanetGaugeFloatRule rule,
             string label,
             int order)
         {
-            ADOFAI.PropertyInfo property = CreateProperty(info, key, "Float", defaultValue, label);
-            property.unit = "%";
-            property.float_min = float.MinValue;
-            property.float_max = float.MaxValue;
+            ADOFAI.PropertyInfo property = CreateFloatProperty(info, rule, label, "%", float.MinValue, float.MaxValue);
             property.showIfVals.Add(Tuple.Create(
                 AttributeModeKey,
                 PlanetGaugeAttributeMode.AdjustJudgementDelta.ToString()));
@@ -769,15 +537,23 @@ namespace PlanetGauge
             object defaultValue,
             string label)
         {
-            Dictionary<string, object> schema = new Dictionary<string, object>
-            {
-                { "name", name },
-                { "type", type },
-                { "default", defaultValue },
-                { "customLabel", label }
-            };
+            return PlanetGaugeEventRegistration.CreateProperty(info, name, type, defaultValue, label);
+        }
 
-            return new ADOFAI.PropertyInfo(schema, info);
+        /// <summary>Float 속성의 기본값은 <see cref="PlanetGaugeFloatRules"/>에서 가져온다.</summary>
+        private static ADOFAI.PropertyInfo CreateFloatProperty(
+            LevelEventInfo info,
+            PlanetGaugeFloatRule rule,
+            string label,
+            string unit,
+            float minimum,
+            float maximum)
+        {
+            ADOFAI.PropertyInfo property = CreateProperty(info, rule.Key, "Float", rule.Default, label);
+            property.unit = unit;
+            property.float_min = minimum;
+            property.float_max = maximum;
+            return property;
         }
 
         private static ADOFAI.PropertyInfo CreateNoteProperty(
@@ -804,17 +580,7 @@ namespace PlanetGauge
 
         private static void AddProperty(LevelEventInfo info, ADOFAI.PropertyInfo property, int order)
         {
-            property.order = order;
-            info.propertiesInfo.Add(property.name, property);
-        }
-
-        private static void RequireMethod(Type type, string name, Type[] parameterTypes)
-        {
-            if (AccessTools.Method(type, name, parameterTypes) == null)
-            {
-                throw new MissingMethodException(
-                    "호환성에 필요한 게임 메서드를 찾을 수 없습니다: " + type.FullName + "." + name);
-            }
+            PlanetGaugeEventRegistration.AddProperty(info, property, order);
         }
     }
 

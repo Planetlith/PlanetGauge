@@ -1,9 +1,10 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
 using System.Reflection;
 using System.Text;
+using System.Text.RegularExpressions;
 using ADOFAI;
 using HarmonyLib;
 using UnityFileDialog;
@@ -53,7 +54,7 @@ namespace PlanetGauge
         internal const string FileExtensionNoDot = "plgg";
         internal const int MaxImportFileMegabytes = 4;
         internal const long MaxImportFileBytes = MaxImportFileMegabytes * 1024L * 1024L;
-        internal const int MaxImportEventCount = PlanetGaugeJson.MaxArrayElements;
+        internal const int MaxImportEventCount = 20000;
 
         internal const string PlanetGaugeVersionKey = "planetGaugeVersion";
         internal const string LevelNameKey = "levelName";
@@ -69,11 +70,10 @@ namespace PlanetGauge
         private const string AngleOffsetKey = "angleOffset";
         private const string RemovedAutoTileRecoveryKey = "autoTileRecovery";
         private const string DefaultFallbackFileName = "level";
-        private const int MaxVersionStringLength = 32;
-        private const int MaxVersionSuffixLength = 16;
-        private const int MaxVersionSegmentDigits = 6;
         private const int MaxStatusFragmentLength = 120;
-        private const int MaxEnumErrorSnippetLength = 48;
+
+        private static readonly Regex VersionPattern =
+            new Regex(@"^\s*[vV]?(\d{1,9}(?:\.\d{1,9}){1,3})", RegexOptions.CultureInvariant);
 
         private enum StatusKind
         {
@@ -127,66 +127,25 @@ namespace PlanetGauge
             lastMapMismatchWarning = false;
         }
 
-        internal static void ValidateRequiredGameApi()
-        {
-            if (AccessTools.Method(typeof(scnEditor), nameof(scnEditor.ApplyEventsToFloors), Type.EmptyTypes) == null)
-            {
-                throw new MissingMethodException("호환성에 필요한 scnEditor.ApplyEventsToFloors() 메서드를 찾을 수 없습니다.");
-            }
-
-            if (AccessTools.Method(typeof(scnEditor), nameof(scnEditor.DecideInspectorTabsAtSelected), Type.EmptyTypes) == null)
-            {
-                throw new MissingMethodException("호환성에 필요한 scnEditor.DecideInspectorTabsAtSelected() 메서드를 찾을 수 없습니다.");
-            }
-
-            if (AccessTools.Method(typeof(scnEditor), nameof(scnEditor.ShowEventIndicators), new[] { typeof(scrFloor) }) == null)
-            {
-                throw new MissingMethodException("호환성에 필요한 scnEditor.ShowEventIndicators(scrFloor) 메서드를 찾을 수 없습니다.");
-            }
-
-            if (AccessTools.Method(typeof(InspectorPanel), nameof(InspectorPanel.HideAllInspectorTabs), Type.EmptyTypes) == null)
-            {
-                throw new MissingMethodException("호환성에 필요한 InspectorPanel.HideAllInspectorTabs() 메서드를 찾을 수 없습니다.");
-            }
-
-            if (AccessTools.Constructor(
-                    typeof(SaveStateScope),
-                    new[] { typeof(scnEditor), typeof(bool), typeof(bool), typeof(bool) }) == null)
-            {
-                throw new MissingMethodException("호환성에 필요한 SaveStateScope(scnEditor, bool, bool, bool) 생성자를 찾을 수 없습니다.");
-            }
-        }
-
         internal static string GetCurrentModVersion()
         {
-            Assembly assembly = typeof(Main).Assembly;
-            object[] attributes = assembly.GetCustomAttributes(
-                typeof(AssemblyInformationalVersionAttribute),
-                false);
-            if (attributes != null && attributes.Length > 0)
+            if (!string.IsNullOrWhiteSpace(Main.ModVersion))
             {
-                AssemblyInformationalVersionAttribute infoAttr =
-                    attributes[0] as AssemblyInformationalVersionAttribute;
-                if (infoAttr != null && !string.IsNullOrWhiteSpace(infoAttr.InformationalVersion))
-                {
-                    return infoAttr.InformationalVersion.Trim();
-                }
+                return Main.ModVersion.Trim();
             }
 
-            Version asmVersion = assembly.GetName().Version;
-            if (asmVersion != null)
-            {
-                return asmVersion.Major.ToString(CultureInfo.InvariantCulture)
-                    + "." + asmVersion.Minor.ToString(CultureInfo.InvariantCulture)
-                    + "." + Math.Max(0, asmVersion.Build).ToString(CultureInfo.InvariantCulture);
-            }
-
-            return "0.5.1";
+            // UMM 밖(빌드 검증 등)에서는 csproj가 Info.json에서 생성한 어셈블리 특성을 쓴다.
+            AssemblyInformationalVersionAttribute infoAttr =
+                (AssemblyInformationalVersionAttribute)Attribute.GetCustomAttribute(
+                    typeof(Main).Assembly,
+                    typeof(AssemblyInformationalVersionAttribute));
+            return infoAttr == null ? string.Empty : infoAttr.InformationalVersion.Trim();
         }
 
         internal static bool CanOperateInEditor(out MapSettingsAvailabilityReason reason)
         {
-            if (!Main.IsEnabled)
+            // 게임 API가 없어 기능이 꺼진 경우도 '사용 불가'로 취급한다(사유는 활성화 로그에 남는다).
+            if (!Main.IsEnabled || !PlanetGaugeFeatures.MapSettingsTransfer)
             {
                 reason = MapSettingsAvailabilityReason.ModDisabled;
                 return false;
@@ -495,14 +454,8 @@ namespace PlanetGauge
             failureKind = MapSettingsImportFailureKind.None;
             failureArguments = null;
 
-            if (string.IsNullOrWhiteSpace(fullPath))
-            {
-                failureKind = MapSettingsImportFailureKind.FileNotFound;
-                return false;
-            }
-
-            FileInfo fileInfo = new FileInfo(fullPath);
-            if (!fileInfo.Exists)
+            FileInfo fileInfo = string.IsNullOrWhiteSpace(fullPath) ? null : new FileInfo(fullPath);
+            if (fileInfo == null || !fileInfo.Exists)
             {
                 failureKind = MapSettingsImportFailureKind.FileNotFound;
                 return false;
@@ -515,137 +468,35 @@ namespace PlanetGauge
                 return false;
             }
 
-            using (FileStream stream = new FileStream(fullPath, FileMode.Open, FileAccess.Read, FileShare.Read))
-            {
-                if (stream.CanSeek && stream.Length > MaxImportFileBytes)
-                {
-                    failureKind = MapSettingsImportFailureKind.FileTooLarge;
-                    failureArguments = new object[] { MaxImportFileMegabytes };
-                    return false;
-                }
-
-                int initialCapacity = stream.CanSeek && stream.Length > 0
-                    ? (int)Math.Min(stream.Length, MaxImportFileBytes)
-                    : 4096;
-                using (MemoryStream memory = new MemoryStream(initialCapacity))
-                {
-                    byte[] buffer = new byte[8192];
-                    long totalBytes = 0;
-                    int read;
-                    while ((read = stream.Read(buffer, 0, buffer.Length)) > 0)
-                    {
-                        totalBytes += read;
-                        if (totalBytes > MaxImportFileBytes)
-                        {
-                            failureKind = MapSettingsImportFailureKind.FileTooLarge;
-                            failureArguments = new object[] { MaxImportFileMegabytes };
-                            return false;
-                        }
-
-                        memory.Write(buffer, 0, read);
-                    }
-
-                    jsonText = Encoding.UTF8.GetString(memory.GetBuffer(), 0, (int)memory.Length);
-                    return true;
-                }
-            }
+            jsonText = File.ReadAllText(fullPath, Encoding.UTF8);
+            return true;
         }
 
+        /// <summary>
+        /// "0.5.1", "v0.3.6M", "0.5.0-beta"처럼 앞쪽 숫자 2~4개를 비교 가능한 버전으로 읽는다.
+        /// 숫자 뒤의 접미사는 비교에 쓰지 않는다.
+        /// </summary>
         internal static bool TryParseComparableVersion(string raw, out Version parsed)
         {
             parsed = null;
-            if (string.IsNullOrWhiteSpace(raw))
-            {
-                return false;
-            }
-
-            string trimmed = raw.Trim();
-            if (trimmed.Length > MaxVersionStringLength)
-            {
-                return false;
-            }
-
-            if (trimmed.StartsWith("v", StringComparison.OrdinalIgnoreCase))
-            {
-                trimmed = trimmed.Substring(1);
-            }
-
-            string[] rawParts = trimmed.Split('.');
-            if (rawParts.Length < 2 || rawParts.Length > 4)
+            Match match = raw == null ? Match.Empty : VersionPattern.Match(raw);
+            if (!match.Success)
             {
                 return false;
             }
 
             int[] numbers = new int[4];
-            for (int i = 0; i < rawParts.Length; i++)
+            string[] parts = match.Groups[1].Value.Split('.');
+            for (int i = 0; i < parts.Length; i++)
             {
-                string part = rawParts[i];
-                if (string.IsNullOrEmpty(part))
+                if (!int.TryParse(parts[i], NumberStyles.None, CultureInfo.InvariantCulture, out numbers[i]))
                 {
                     return false;
                 }
-
-                // 마지막 세그먼트는 0.3.6M, 0.5.0-beta 같은 안전한 버전 접미사만 허용한다.
-                int digitLength = 0;
-                while (digitLength < part.Length
-                    && part[digitLength] >= '0'
-                    && part[digitLength] <= '9')
-                {
-                    digitLength++;
-                }
-
-                if (digitLength == 0 || digitLength > MaxVersionSegmentDigits)
-                {
-                    return false;
-                }
-
-                if (digitLength < part.Length)
-                {
-                    if (i != rawParts.Length - 1)
-                    {
-                        return false;
-                    }
-
-                    int suffixLength = part.Length - digitLength;
-                    if (suffixLength > MaxVersionSuffixLength)
-                    {
-                        return false;
-                    }
-
-                    for (int s = digitLength; s < part.Length; s++)
-                    {
-                        if (!IsAllowedVersionSuffixChar(part[s]))
-                        {
-                            return false;
-                        }
-                    }
-                }
-
-                int value;
-                if (!int.TryParse(
-                    part.Substring(0, digitLength),
-                    NumberStyles.None,
-                    CultureInfo.InvariantCulture,
-                    out value))
-                {
-                    return false;
-                }
-
-                numbers[i] = value;
             }
 
             parsed = new Version(numbers[0], numbers[1], numbers[2], numbers[3]);
             return true;
-        }
-
-        private static bool IsAllowedVersionSuffixChar(char ch)
-        {
-            return (ch >= '0' && ch <= '9')
-                || (ch >= 'A' && ch <= 'Z')
-                || (ch >= 'a' && ch <= 'z')
-                || ch == '-'
-                || ch == '_'
-                || ch == '+';
         }
 
         internal static List<LevelEvent> CollectSetPlanetGaugeEvents(IList<LevelEvent> sourceEvents)
@@ -767,7 +618,7 @@ namespace PlanetGauge
                     continue;
                 }
 
-                if (property.canBeDisabled && IsPropertyDisabled(levelEvent, key))
+                if (property.canBeDisabled && !PlanetGaugeEventRegistration.IsPropertyEnabled(levelEvent, key))
                 {
                     continue;
                 }
@@ -810,42 +661,15 @@ namespace PlanetGauge
             failureKind = MapSettingsImportFailureKind.None;
             failureArguments = null;
 
-            if (jsonText != null && jsonText.Length > PlanetGaugeJson.MaxInputCharacters)
-            {
-                failureKind = MapSettingsImportFailureKind.FileTooLarge;
-                failureArguments = new object[] { MaxImportFileMegabytes };
-                return false;
-            }
-
             object parsedRoot;
             try
             {
                 parsedRoot = PlanetGaugeJson.Deserialize(jsonText);
             }
-            catch (PlanetGaugeJsonLimitException limitException)
-            {
-                if (limitException.LimitKind == PlanetGaugeJsonLimitKind.InputTooLarge)
-                {
-                    failureKind = MapSettingsImportFailureKind.FileTooLarge;
-                    failureArguments = new object[] { MaxImportFileMegabytes };
-                    return false;
-                }
-
-                if (limitException.LimitKind == PlanetGaugeJsonLimitKind.TooManyArrayElements)
-                {
-                    failureKind = MapSettingsImportFailureKind.TooManyEvents;
-                    failureArguments = new object[] { MaxImportEventCount };
-                    return false;
-                }
-
-                failureKind = MapSettingsImportFailureKind.InvalidJsonOrSchema;
-                failureArguments = new object[] { SanitizeMessageFragment(limitException.Message, MaxStatusFragmentLength) };
-                return false;
-            }
             catch (Exception exception)
             {
                 failureKind = MapSettingsImportFailureKind.InvalidJsonOrSchema;
-                failureArguments = new object[] { SanitizeMessageFragment(exception.Message, MaxStatusFragmentLength) };
+                failureArguments = new object[] { exception.Message };
                 return false;
             }
 
@@ -869,19 +693,11 @@ namespace PlanetGauge
             }
 
             Version currentVersion;
-            if (!TryParseComparableVersion(currentModVersion, out currentVersion))
-            {
-                currentVersion = new Version(0, 5, 1, 0);
-            }
-
-            if (fileVersion > currentVersion)
+            if (TryParseComparableVersion(currentModVersion, out currentVersion)
+                && fileVersion > currentVersion)
             {
                 failureKind = MapSettingsImportFailureKind.VersionTooNew;
-                failureArguments = new object[]
-                {
-                    SanitizeMessageFragment(fileVersionText.Trim(), MaxVersionStringLength),
-                    SanitizeMessageFragment(currentModVersion, MaxVersionStringLength)
-                };
+                failureArguments = new object[] { fileVersionText.Trim(), currentModVersion };
                 return false;
             }
 
@@ -1201,14 +1017,6 @@ namespace PlanetGauge
             return result;
         }
 
-        private static bool IsPropertyDisabled(LevelEvent levelEvent, string key)
-        {
-            bool disabled;
-            return levelEvent.disabled != null
-                && levelEvent.disabled.TryGetValue(key, out disabled)
-                && disabled;
-        }
-
         private static object ConvertPropertyForJson(
             ADOFAI.PropertyInfo property,
             string key,
@@ -1296,7 +1104,7 @@ namespace PlanetGauge
                         {
                         }
 
-                        error = "unknown enum value '" + SanitizeMessageFragment(enumText, MaxEnumErrorSnippetLength) + "'.";
+                        error = "unknown enum value '" + enumText + "'.";
                         return false;
                     }
 
@@ -1319,32 +1127,8 @@ namespace PlanetGauge
 
         private static float SanitizeFloatProperty(string key, float value)
         {
-            if (string.Equals(key, PlanetGaugeLevelEventRegistry.MultiplierPercentKey, StringComparison.Ordinal))
-            {
-                return PlanetGaugeValueRules.SanitizeMultiplier(value);
-            }
-
-            if (string.Equals(key, PlanetGaugeLevelEventRegistry.RecoveryAmountPercentKey, StringComparison.Ordinal))
-            {
-                return PlanetGaugeValueRules.SanitizeRecoveryAmount(value);
-            }
-
-            if (string.Equals(key, PlanetGaugeLevelEventRegistry.WarningOffsetAngleKey, StringComparison.Ordinal))
-            {
-                return PlanetGaugeValueRules.SanitizeWarningOffsetAngle(value);
-            }
-
-            if (string.Equals(key, PlanetGaugeLevelEventRegistry.WarningPulseBeatsKey, StringComparison.Ordinal))
-            {
-                return PlanetGaugeValueRules.SanitizeWarningPulseBeats(value);
-            }
-
-            if (string.Equals(key, PlanetGaugeLevelEventRegistry.RecoveryCapPercentKey, StringComparison.Ordinal))
-            {
-                return PlanetGaugeValueRules.SanitizeRecoveryCap(value);
-            }
-
-            return float.IsNaN(value) || float.IsInfinity(value) ? 0f : value;
+            PlanetGaugeFloatRule rule = PlanetGaugeFloatRules.Find(key);
+            return rule != null ? rule.Sanitize(value) : PlanetGaugeValueRules.SanitizeFinite(value, 0f);
         }
 
         private static bool TryConvertToBool(object value, out bool result)
@@ -1604,9 +1388,8 @@ namespace PlanetGauge
         }
 
         /// <summary>
-        /// 외부 입력·파일명·예외 문자열이 UMM IMGUI 상태 메시지에 삽입될 때
-        /// Rich-Text 태그, 줄바꿈/제어문자, 양방향(Bidi) 스푸핑 문자 및 과도한 길이를 무력화한다.
-        /// (레벨 데이터의 곡명 비교에는 사용하지 않으므로 ADOFAI 곡명의 &lt;color&gt; 태그에는 영향을 주지 않는다.)
+        /// 파일명·예외 문자열을 UMM IMGUI 상태 메시지에 넣기 전에 한 줄로 만들고,
+        /// Rich-Text 태그로 해석되지 않게 꺾쇠를 바꾸고, 길이를 자른다.
         /// </summary>
         internal static string SanitizeMessageFragment(string raw, int maxLength)
         {
@@ -1615,70 +1398,12 @@ namespace PlanetGauge
                 return string.Empty;
             }
 
-            int safeMax = Math.Max(8, maxLength);
-            StringBuilder builder = new StringBuilder(Math.Min(raw.Length, safeMax + 4));
-            bool previousWasSpace = false;
-            bool truncated = false;
-
-            for (int i = 0; i < raw.Length; i++)
-            {
-                char ch = raw[i];
-                if (IsBidiControlChar(ch))
-                {
-                    continue;
-                }
-
-                if (ch == '\r' || ch == '\n' || ch == '\t' || char.IsControl(ch))
-                {
-                    if (!previousWasSpace && builder.Length > 0)
-                    {
-                        if (builder.Length >= safeMax)
-                        {
-                            truncated = true;
-                            break;
-                        }
-
-                        builder.Append(' ');
-                        previousWasSpace = true;
-                    }
-
-                    continue;
-                }
-
-                previousWasSpace = ch == ' ';
-                if (builder.Length >= safeMax)
-                {
-                    truncated = true;
-                    break;
-                }
-
-                if (ch == '<')
-                {
-                    builder.Append('\u2039'); // ‹
-                }
-                else if (ch == '>')
-                {
-                    builder.Append('\u203A'); // ›
-                }
-                else
-                {
-                    builder.Append(ch);
-                }
-            }
-
-            string cleaned = builder.ToString().Trim();
-            return truncated ? cleaned + "..." : cleaned;
+            string cleaned = Regex.Replace(raw, @"[\p{Cc}\s]+", " ")
+                .Replace('<', '\u2039')
+                .Replace('>', '\u203A')
+                .Trim();
+            return cleaned.Length > maxLength ? cleaned.Substring(0, maxLength) + "..." : cleaned;
         }
-
-        private static bool IsBidiControlChar(char ch)
-        {
-            return ch == '\u061C'
-                || ch == '\u200E'
-                || ch == '\u200F'
-                || (ch >= '\u202A' && ch <= '\u202E')
-                || (ch >= '\u2066' && ch <= '\u2069');
-        }
-
         private static string FormatStatusMessage(StatusKind kind, object[] args)
         {
             switch (kind)

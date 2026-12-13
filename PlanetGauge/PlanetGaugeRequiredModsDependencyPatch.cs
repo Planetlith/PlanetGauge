@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using HarmonyLib;
 
@@ -10,6 +10,11 @@ namespace PlanetGauge
     [HarmonyPatch(typeof(RDEditorUtils), nameof(RDEditorUtils.CheckModsDependency), typeof(object[]))]
     internal static class PlanetGaugeRequiredModsDependencyPatch
     {
+        private static bool Prepare()
+        {
+            return PlanetGaugeFeatures.RequiredMods;
+        }
+
         [HarmonyPrefix]
         private static bool Prefix(object[] mods, ref bool __result)
         {

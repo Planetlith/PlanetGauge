@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Reflection;
 using ADOFAI;
@@ -48,6 +48,11 @@ namespace PlanetGauge
     [HarmonyPatch]
     internal static class PlanetGaugeConditionalApplyEventPatch
     {
+        private static bool Prepare()
+        {
+            return PlanetGaugeFeatures.ConditionalEvents;
+        }
+
         private static MethodBase TargetMethod()
         {
             return AccessTools.Method(
@@ -141,6 +146,11 @@ namespace PlanetGauge
     [HarmonyPatch]
     internal static class PlanetGaugeConditionalApplyEventsToFloorsPatch
     {
+        private static bool Prepare()
+        {
+            return PlanetGaugeFeatures.ConditionalEvents;
+        }
+
         private static MethodBase TargetMethod()
         {
             return AccessTools.Method(
@@ -178,6 +188,11 @@ namespace PlanetGauge
     [HarmonyPatch]
     internal static class PlanetGaugeConditionalPrepVfxPatch
     {
+        private static bool Prepare()
+        {
+            return PlanetGaugeFeatures.ConditionalEvents;
+        }
+
         private static MethodBase TargetMethod()
         {
             return AccessTools.Method(

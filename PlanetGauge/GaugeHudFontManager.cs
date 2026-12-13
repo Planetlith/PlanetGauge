@@ -159,20 +159,6 @@ namespace PlanetGauge
             return percent / 100f;
         }
 
-        internal static float ResolveActiveFontScale(PlanetGaugeSettings settings)
-        {
-            switch (ResolveEffectiveFontMode(settings))
-            {
-                case PlanetGaugeFontMode.Adofai:
-                    return 1f;
-                case PlanetGaugeFontMode.Custom:
-                    return ResolveCustomFontScale(settings);
-                case PlanetGaugeFontMode.Default:
-                default:
-                    return BundledDefaultFontScale;
-            }
-        }
-
         internal static string PickFont(string currentPath, string title)
         {
             try

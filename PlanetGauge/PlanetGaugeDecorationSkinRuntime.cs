@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
@@ -61,8 +61,7 @@ namespace PlanetGauge
             new Dictionary<scrVisualDecoration, DecorationBinding>();
         private static readonly Dictionary<int, TextureAlphaBounds> alphaBoundsCache =
             new Dictionary<int, TextureAlphaBounds>();
-        private static readonly Dictionary<string, TextureAlphaBounds> alphaBoundsByImagePath =
-            new Dictionary<string, TextureAlphaBounds>(StringComparer.OrdinalIgnoreCase);
+
         private static readonly HashSet<int> unsupportedDecorationIds = new HashSet<int>();
         private static readonly HashSet<string> pendingPreparationTags =
             new HashSet<string>(StringComparer.Ordinal);
@@ -147,7 +146,7 @@ namespace PlanetGauge
                 }
             }
 
-            // StartEffect 안에서 전체 태그 조회, PNG 스캔, Mesh 복제를 실행하면 이벤트 프레임이
+            // StartEffect 안에서 전체 태그 조회, 텍스처 알파 스캔, Mesh 복제를 실행하면 이벤트 프레임이
             // 멈출 수 있다. 다음 decoration LateUpdate에서 한 번에 조정한다.
             bindingsDirty = true;
             if (commands.Count == 0 && scrDecorationManager.instance == null)
@@ -258,7 +257,6 @@ namespace PlanetGauge
             commands.Clear();
             bindings.Clear();
             alphaBoundsCache.Clear();
-            alphaBoundsByImagePath.Clear();
             unsupportedDecorationIds.Clear();
             pendingPreparationTags.Clear();
             preparationBuffer.Clear();
@@ -413,7 +411,7 @@ namespace PlanetGauge
             Texture2D texture = sprite == null ? null : sprite.texture;
             if (texture != null)
             {
-                GetOrScanAlphaBounds(texture, decoration);
+                GetOrScanAlphaBounds(texture);
             }
         }
 
@@ -667,7 +665,7 @@ namespace PlanetGauge
             }
 
             int textureId = texture.GetInstanceID();
-            TextureAlphaBounds bounds = GetOrScanAlphaBounds(texture, decoration);
+            TextureAlphaBounds bounds = GetOrScanAlphaBounds(texture);
 
             float textureMinimum = binding.GaugeType == PlanetGaugeSkinGaugeType.Vertical
                 ? bounds.MinimumY
@@ -702,64 +700,37 @@ namespace PlanetGauge
                 || !Mathf.Approximately(previousMaximum, binding.AlphaMaximum);
         }
 
-        private static TextureAlphaBounds GetOrScanAlphaBounds(
-            Texture2D texture,
-            scrVisualDecoration decoration)
+        private static TextureAlphaBounds GetOrScanAlphaBounds(Texture2D texture)
         {
             int textureId = texture.GetInstanceID();
             TextureAlphaBounds bounds;
-            if (alphaBoundsCache.TryGetValue(textureId, out bounds))
+            if (!alphaBoundsCache.TryGetValue(textureId, out bounds))
             {
-                return bounds;
-            }
-
-            string imagePath = TryGetOriginalImagePath(decoration);
-            if (!string.IsNullOrEmpty(imagePath)
-                && alphaBoundsByImagePath.TryGetValue(imagePath, out bounds))
-            {
+                bounds = ScanTextureAlphaBounds(texture);
                 alphaBoundsCache[textureId] = bounds;
-                return bounds;
             }
 
-            bounds = ScanTextureAlphaBounds(texture, decoration);
-            alphaBoundsCache[textureId] = bounds;
-            if (!string.IsNullOrEmpty(imagePath))
-            {
-                alphaBoundsByImagePath[imagePath] = bounds;
-            }
             return bounds;
         }
 
-        private static TextureAlphaBounds ScanTextureAlphaBounds(
-            Texture2D texture,
-            scrVisualDecoration decoration)
+        /// <summary>
+        /// 게임이 이미 불러온 텍스처에서만 알파 영역을 읽는다. 읽기 가능하면 GetPixels32,
+        /// 아니면 GPU blit으로 복사해 읽는다. 실패하면 전체 범위를 사용한다.
+        /// </summary>
+        private static TextureAlphaBounds ScanTextureAlphaBounds(Texture2D texture)
         {
-            TextureAlphaBounds fallback = new TextureAlphaBounds
-            {
-                MinimumX = 0f,
-                MaximumX = 1f,
-                MinimumY = 0f,
-                MaximumY = 1f
-            };
-
             try
             {
-                Color32[] pixels = TryReadOriginalPngPixels(
-                    decoration,
-                    out int width,
-                    out int height);
-                if (pixels == null)
+                int width = texture.width;
+                int height = texture.height;
+                Color32[] pixels;
+                try
                 {
-                    width = texture.width;
-                    height = texture.height;
-                    try
-                    {
-                        pixels = texture.GetPixels32();
-                    }
-                    catch (UnityException)
-                    {
-                        pixels = ReadPixelsThroughGpu(texture);
-                    }
+                    pixels = texture.GetPixels32();
+                }
+                catch (UnityException)
+                {
+                    pixels = ReadPixelsThroughGpu(texture);
                 }
 
                 if (pixels == null || pixels.LongLength != (long)width * height)
@@ -768,38 +739,18 @@ namespace PlanetGauge
                         "텍스처 픽셀 수가 이미지 크기와 일치하지 않습니다.");
                 }
 
-                int minimumX = width;
-                int minimumY = height;
-                int maximumX = -1;
-                int maximumY = -1;
-                for (int y = 0; y < height; y++)
-                {
-                    int row = y * width;
-                    for (int x = 0; x < width; x++)
-                    {
-                        if (pixels[row + x].a == 0)
-                        {
-                            continue;
-                        }
-
-                        minimumX = Mathf.Min(minimumX, x);
-                        minimumY = Mathf.Min(minimumY, y);
-                        maximumX = Mathf.Max(maximumX, x);
-                        maximumY = Mathf.Max(maximumY, y);
-                    }
-                }
-
-                if (maximumX < minimumX || maximumY < minimumY)
+                GaugeSkinPixelBounds found;
+                if (!GaugeSkinPixelBounds.TryFind(new[] { pixels }, width, height, out found))
                 {
                     throw new InvalidOperationException("텍스처가 완전히 투명합니다.");
                 }
 
                 return new TextureAlphaBounds
                 {
-                    MinimumX = minimumX / (float)width,
-                    MaximumX = (maximumX + 1f) / width,
-                    MinimumY = minimumY / (float)height,
-                    MaximumY = (maximumY + 1f) / height
+                    MinimumX = found.MinX / (float)width,
+                    MaximumX = (found.MaxX + 1f) / width,
+                    MinimumY = found.MinY / (float)height,
+                    MaximumY = (found.MaxY + 1f) / height
                 };
             }
             catch (Exception exception)
@@ -808,81 +759,15 @@ namespace PlanetGauge
                     "[PlanetgaugeSkin] 이미지 알파 영역을 감지하지 못해 전체 범위를 사용합니다: "
                     + texture.name,
                     exception);
-                return fallback;
-            }
-        }
-
-        private static Color32[] TryReadOriginalPngPixels(
-            scrVisualDecoration decoration,
-            out int width,
-            out int height)
-        {
-            width = 0;
-            height = 0;
-            string imagePath = TryGetOriginalImagePath(decoration);
-            if (string.IsNullOrEmpty(imagePath)) return null;
-            LoadResult status;
-            byte[] bytes = RDFile.ReadAllBytes(imagePath, out status);
-            if (bytes == null || bytes.Length == 0 || status != LoadResult.Successful)
-            {
-                return null;
-            }
-
-            Texture2D readable = null;
-            try
-            {
-                readable = new Texture2D(2, 2, TextureFormat.RGBA32, false);
-                readable.hideFlags = HideFlags.HideAndDontSave;
-                if (!GaugeSkinManager.LoadPng(readable, bytes))
+                return new TextureAlphaBounds
                 {
-                    return null;
-                }
-
-                width = readable.width;
-                height = readable.height;
-                return readable.GetPixels32();
-            }
-            finally
-            {
-                if (readable != null)
-                {
-                    UnityEngine.Object.Destroy(readable);
-                }
+                    MinimumX = 0f,
+                    MaximumX = 1f,
+                    MinimumY = 0f,
+                    MaximumY = 1f
+                };
             }
         }
-
-        private static string TryGetOriginalImagePath(scrVisualDecoration decoration)
-        {
-            if (decoration == null || decoration.sourceLevelEvent == null)
-            {
-                return null;
-            }
-
-            string imageName = decoration.sourceLevelEvent.GetString("decorationImage");
-            string levelPath = ADOBase.levelPath;
-            if (string.IsNullOrWhiteSpace(imageName)
-                || imageName.StartsWith("prefab:", StringComparison.OrdinalIgnoreCase)
-                || string.IsNullOrWhiteSpace(levelPath))
-            {
-                return null;
-            }
-
-            string levelDirectory = Path.GetDirectoryName(levelPath);
-            if (string.IsNullOrWhiteSpace(levelDirectory))
-            {
-                return null;
-            }
-
-            try
-            {
-                return Path.GetFullPath(Path.Combine(levelDirectory, imageName));
-            }
-            catch (Exception)
-            {
-                return null;
-            }
-        }
-
         private static Color32[] ReadPixelsThroughGpu(Texture2D source)
         {
             RenderTexture temporary = null;
@@ -1136,6 +1021,11 @@ namespace PlanetGauge
     [HarmonyPatch]
     internal static class PlanetGaugeDecorationManagerLateUpdatePatch
     {
+        private static bool Prepare()
+        {
+            return PlanetGaugeFeatures.DecorationSkin;
+        }
+
         private static MethodBase TargetMethod()
         {
             return AccessTools.Method(typeof(scrDecorationManager), "LateUpdate");
@@ -1153,6 +1043,11 @@ namespace PlanetGauge
     [HarmonyPatch]
     internal static class PlanetGaugeVisualDecorationShaderPatch
     {
+        private static bool Prepare()
+        {
+            return PlanetGaugeFeatures.DecorationSkin;
+        }
+
         private static MethodBase TargetMethod()
         {
             return AccessTools.Method(
