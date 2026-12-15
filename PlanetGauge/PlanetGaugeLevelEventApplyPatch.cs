@@ -66,7 +66,7 @@ namespace PlanetGauge
                     + ", pitch=" + pitch + ", speed=" + floor.speed);
             }
 
-            // Unity 객체를 만들기 전에 실제 effect와 선택 warning이 요구하는 입력을 확정한다.
+            // Unity 객체를 만들기 전에 필요한 입력 확인
             float angleOffset = 0f;
             evnt.TryGet("angleOffset", out angleOffset);
             if (float.IsNaN(angleOffset) || float.IsInfinity(angleOffset))

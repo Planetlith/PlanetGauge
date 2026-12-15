@@ -10,10 +10,6 @@ namespace PlanetGauge
         AboveOrEqual = 1
     }
 
-    /// <summary>
-    /// PlanetGauge 체력이 기준값을 지나갈 때 지정된 이벤트 태그를 발동시키는 조건부 이벤트 계약이다.
-    /// 레벨 에디터의 이벤트 조절(FxModifiers) 탭에 등록된다.
-    /// </summary>
     internal static class PlanetGaugeConditionalLevelEventRegistry
     {
         internal const int NumericEventId = 0x5049;

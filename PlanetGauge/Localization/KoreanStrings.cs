@@ -1,6 +1,6 @@
 ﻿namespace PlanetGauge
 {
-    internal static class KoreanStrings // 손번역 작업을 위해 영어 원문과 동일한 초기값을 유지한다.
+    internal static class KoreanStrings
     {
         internal const string MainGaugeSize = "메인 체력바 크기";
         internal const string Scale = "크기";
@@ -138,7 +138,6 @@
         internal const string None = "없음";
         internal const string PixelUnit = "픽셀";
         internal const string TranslateAttributeDisplay = "속성 디스플레이를 한국어로 번역";
-        // 속성 표시
         internal const string Blindfolded = "가려짐";
         internal const string IncreaseDisabled = "회복 차단됨";
         internal const string RateReduced = "증감률 감소됨";
@@ -152,7 +151,6 @@
         internal const string FrozenEffect = "{0} 정지";
         internal const string GaugeFrozen = "게이지 정지";
         internal const string XPlanetGaugeActive = "X-PlanetGauge";
-        //PG 기계적 에딧
         internal const string GaugeEnabled = "PlanetGauge 켜짐";
         internal const string GaugeDisabled = "PlanetGauge 꺼짐";
         internal const string SupportedGaugeImages = "PNG, JPG, JPEG, GIF 이미지";

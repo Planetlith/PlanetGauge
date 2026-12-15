@@ -4,10 +4,7 @@ using UnityEngine.UI;
 
 namespace PlanetGauge
 {
-    /// <summary>
-    /// 텍스처 없이 테두리, 빈 영역, 단색/3색 채움을 그리는 재사용 게이지다.
-    /// 에디터 버튼이나 PlanetGauge 상태를 직접 참조하지 않으므로 메인 HUD에서도 그대로 쓸 수 있다.
-    /// </summary>
+    /// 에디터 버튼과 메인 HUD가 함께 쓰는 게이지 그래픽
     [RequireComponent(typeof(CanvasRenderer))]
     internal sealed class GaugeBarGraphic : MaskableGraphic
     {
@@ -42,10 +39,6 @@ namespace PlanetGauge
             raycastTarget = true;
         }
 
-        /// <summary>
-        /// enabled가 false면 회색 OFF 바를, true면 normalizedValue만큼 그라데이션을 표시한다.
-        /// 값만 공급하면 되므로 에디터용 미니 바와 게임 중 메인 게이지가 같은 렌더러를 공유할 수 있다.
-        /// </summary>
         internal void SetState(bool enabled, float value)
         {
             float clampedValue = Mathf.Clamp01(value);
@@ -59,9 +52,6 @@ namespace PlanetGauge
             SetVerticesDirty();
         }
 
-        /// <summary>
-        /// 실제 채움값과 무관한 검은색 고정 바를 표시해 Blindfold 중 체력량을 숨긴다.
-        /// </summary>
         internal void SetBlindfoldOpacity(float value)
         {
             float clampedValue = Mathf.Clamp01(value);
@@ -74,9 +64,6 @@ namespace PlanetGauge
             SetVerticesDirty();
         }
 
-        /// <summary>
-        /// 다른 HUD에서 이 Graphic을 재사용할 때 색과 테두리만 교체할 수 있도록 분리한 스타일 진입점이다.
-        /// </summary>
         internal void SetStyle(
             Color32 newBorderColor,
             Color32 newDisabledColor,
@@ -108,9 +95,6 @@ namespace PlanetGauge
             SetVerticesDirty();
         }
 
-        /// <summary>
-        /// 0이면 둥근 모서리, 0보다 크면 해당 픽셀만큼 꼭짓점을 직선으로 깎는다.
-        /// </summary>
         internal void SetChamferSize(float size)
         {
             float clampedSize = Mathf.Max(0f, size);
@@ -202,7 +186,6 @@ namespace PlanetGauge
             }
 
             float outerRadius = Mathf.Min(outerRect.width, outerRect.height) * 0.5f;
-            // 바깥 도형, 빈 트랙, 현재 값 채움 순서로 메시를 겹쳐 테두리를 만든다.
             AddBarRect(
                 vertexHelper,
                 outerRect,
@@ -340,8 +323,6 @@ namespace PlanetGauge
             Rect innerRect,
             GaugeOverlaySegment segment)
         {
-            // Mark the point where the warning preview separates from current health.
-            // This also makes the narrow fill-edge seam pulse with the warning color.
             float halfWidth = Mathf.Max(1f, chamferSize * 0.5f);
             Color32 color = ApplyOpacity(segment.Color, overlayOpacity);
             Rect marker;
@@ -430,7 +411,7 @@ namespace PlanetGauge
                 0f,
                 Mathf.Min(rect.width, rect.height) * 0.5f);
 
-            // 가로 스트립을 분할하고 각 x의 원호 높이를 구해 둥근 직사각형을 근사한다.
+            // 가로로 잘게 나눠 둥근 직사각형 근사
             for (int segment = 0; segment < HorizontalSegments; segment++)
             {
                 float x0 = Mathf.Lerp(rect.xMin, rect.xMax, segment / (float)HorizontalSegments);
@@ -493,8 +474,7 @@ namespace PlanetGauge
                 : solidColor;
             vertexHelper.AddVert(center, centerColor, Vector2.one * 0.5f);
 
-            // ForceRecovery 전환 중에는 이 메시가 매 프레임 다시 만들어진다. 고정 8점 배열을
-            // 만들지 않고 직접 추가해 이벤트 발동 뒤의 짧은 GC 압력을 없앤다.
+            // 전환 중 매 프레임 호출됨 / 배열 없이 직접 추가해 GC 방지
             AddChamferPoint(vertexHelper, new Vector2(rect.xMin + cut, rect.yMin), solidColor,
                 useGradient, gradientReference, opacity);
             AddChamferPoint(vertexHelper, new Vector2(rect.xMax - cut, rect.yMin), solidColor,
@@ -536,7 +516,7 @@ namespace PlanetGauge
 
         private Color32 EvaluateGradient(float x, float y, Rect referenceRect)
         {
-            // 채움 폭과 무관한 전체 트랙 좌표를 기준으로 색을 계산해 값 변화 때 색 경계가 움직이지 않게 한다.
+            // 값이 변해도 색 경계가 움직이지 않게 전체 트랙 기준으로 계산
             float denominator = referenceRect.width + referenceRect.height;
             float projection = denominator <= 0f
                 ? 0f

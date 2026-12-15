@@ -86,7 +86,7 @@ namespace PlanetGauge
                 && multiplierProperty != null
                 && multiplierProperty.enabledButton != null)
             {
-                // 바닐라 버튼 경로를 사용해 O/X 표시, Undo, 타일 갱신을 함께 처리한다.
+                // 바닐라 버튼 경로로 O/X 표시·Undo·타일 갱신을 함께 처리
                 multiplierProperty.enabledButton.onClick.Invoke();
             }
         }
@@ -124,8 +124,7 @@ namespace PlanetGauge
                 return;
             }
 
-            // The native O/X click updates LevelEvent.disabled and refreshes only the
-            // parent control. Re-evaluate its two dependent controls immediately.
+            // 원본 O/X 클릭은 부모 항목만 갱신하므로 하위 항목 2개는 직접 갱신
             RefreshDependentControl(
                 __instance.propertiesPanel,
                 PlanetGaugeLevelEventRegistry.RecoveryCapPercentKey);
@@ -186,8 +185,7 @@ namespace PlanetGauge
             }
             catch (Exception exception)
             {
-                // 게임 시작 Postfix에서 예외를 전파하면 전체 초기화를 깨뜨릴 수 있으므로
-                // 커스텀 이벤트 통합만 비활성화하고 기존 PlanetGauge 기능은 유지한다.
+                // 예외가 게임 초기화를 깨지 않게 커스텀 이벤트만 비활성화
                 Main.LogException("SetupLevelEventsInfo 이후 PlanetGauge 설정 이벤트 등록에 실패했습니다.", exception);
             }
         }
@@ -276,9 +274,7 @@ namespace PlanetGauge
                 return;
             }
 
-            // ADOFAI renders a generic property title row for Notes even though these
-            // localized Lore entries have no title. Removing that empty row closes
-            // the extra vertical gap before the Note text.
+            // 제목 없는 Note에도 빈 제목 줄이 생기므로 제거
             property.label.gameObject.SetActive(false);
             RectTransform row = property.transform as RectTransform;
             if (row != null)
@@ -313,7 +309,7 @@ namespace PlanetGauge
                 }
                 catch (Exception exception)
                 {
-                    // 아이콘은 선택 기능이다. 원본 에디터 초기화를 깨지 않고 네이티브 아이콘으로 저하한다.
+                    // 아이콘 실패 시 기본 아이콘 사용
                     if (!warningLogged)
                     {
                         warningLogged = true;
@@ -326,11 +322,7 @@ namespace PlanetGauge
         }
     }
 
-    /// <summary>
-    /// ShowTabsForFloor의 바닐라 대체 선택은 Enum.GetValues에 있는 이벤트만 찾는다.
-    /// 정의되지 않은 숫자 enum인 SetPlanetGauge만 남은 타일에서는 None을 선택해 패널 본문이 비므로,
-    /// 원본 선택이 실패한 경우에만 실제 PlanetGauge 이벤트를 다시 선택한다.
-    /// </summary>
+    /// 바닐라는 enum에 없는 이벤트를 찾지 못해 패널이 비게 됨 / 이때만 PG 이벤트를 다시 선택
     [HarmonyPatch(typeof(InspectorPanel), nameof(InspectorPanel.ShowTabsForFloor), typeof(int))]
     internal static class PlanetGaugeInspectorSelectionPatch
     {

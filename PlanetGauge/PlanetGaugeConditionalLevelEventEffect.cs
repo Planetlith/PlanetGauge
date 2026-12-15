@@ -33,8 +33,7 @@ namespace PlanetGauge
 
         public override void StartEffect(scrPlanet planet)
         {
-            // 체크포인트 초기 ScrubToTime이나 일시정지 직후에도 조건 규칙 등록이 누락되지 않도록
-            // allowPaused=true인 IsGameplayContext를 사용한다. 실제 태그 발동은 체력 연산 경로에서 게이트된다.
+            // 체크포인트·일시정지 직후에도 규칙이 등록되도록 allowPaused=true / 발동 여부는 체력 연산에서 판단
             if (GaugeRuntime.IsGameplayContext(true))
             {
                 PlanetGaugeConditionalEventRuntime.ApplyRule(

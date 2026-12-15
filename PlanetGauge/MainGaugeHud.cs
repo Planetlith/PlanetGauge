@@ -7,10 +7,7 @@ using UnityEngine.UI;
 
 namespace PlanetGauge
 {
-    /// <summary>
-    /// 플레이 중 판정 오차 미터 위에 표시되는 메인 게이지의 생성, 배치, 값 갱신을 담당한다.
-    /// 장면 객체를 소유하므로 호스트가 파괴될 때 반드시 <see cref="Dispose"/>해야 한다.
-    /// </summary>
+    /// 메인 게이지 HUD 생성·배치·갱신 / 사용 후 Dispose 필수
     internal sealed class MainGaugeHud : IDisposable
     {
         private const float BaseBarHeight = 18f;
@@ -30,8 +27,6 @@ namespace PlanetGauge
         private const float FixedMeterScale = 2f;
         private const int HudSortingOrder = short.MaxValue - 1;
 
-        // 곡 클리어 후 결과 화면에서 메인 게이지 HUD 전체에 적용할 불투명도다.
-        // 0f(완전 투명)부터 1f(완전 불투명) 사이에서 직접 조절할 수 있다.
         internal const float ResultsHudOpacity = 0.3f;
 
         private static readonly Vector2 HudReferenceResolution = new Vector2(1920f, 1080f);
@@ -44,19 +39,15 @@ namespace PlanetGauge
         private static readonly Color32 BlindfoldTextColor = new Color32(230, 230, 230, 255);
         private static readonly Color32 BlindfoldEffectColor = new Color32(112, 112, 112, 255);
 
-        /*
-         * 이벤트 상태별 HUD 강조색. 색상을 조정하려면 아래 RGB 값만 변경하면 된다.
-         * Reduced는 회색에서 0%의 얼음색으로 이어지고, Amplified는 출처별 색상을 유지한다.
-         */
-        private static readonly Color32 BlockRecoveryColor = new Color32(176, 32, 32, 255);       // #B02020
-        private static readonly Color32 AmplifyIncreaseColor = new Color32(69, 214, 107, 255);    // #45D66B
-        private static readonly Color32 AmplifyDecreaseColor = new Color32(255, 159, 28, 255);    // #FF9F1C
-        private static readonly Color32 AmplifyBothColor = new Color32(255, 227, 110, 255);       // #FFE36E
-        private static readonly Color32 ReducedRateGray = new Color32(169, 169, 169, 255);        // #A9A9A9
-        private static readonly Color32 FrozenRateColor = new Color32(127, 219, 255, 255);        // #7FDBFF
-        private static readonly Color32 NoFailDisabledColor = new Color32(40, 80, 167, 255);      // #2850A7
-        private static readonly Color32 IncreaseLimitedColor = new Color32(155, 89, 208, 255);    // #9B59D0
-        private static readonly Color32 DeltaAdjustedColor = new Color32(102, 217, 239, 255);      // #66D9EF
+        private static readonly Color32 BlockRecoveryColor = new Color32(176, 32, 32, 255);
+        private static readonly Color32 AmplifyIncreaseColor = new Color32(69, 214, 107, 255);
+        private static readonly Color32 AmplifyDecreaseColor = new Color32(255, 159, 28, 255);
+        private static readonly Color32 AmplifyBothColor = new Color32(255, 227, 110, 255);
+        private static readonly Color32 ReducedRateGray = new Color32(169, 169, 169, 255);
+        private static readonly Color32 FrozenRateColor = new Color32(127, 219, 255, 255);
+        private static readonly Color32 NoFailDisabledColor = new Color32(40, 80, 167, 255);
+        private static readonly Color32 IncreaseLimitedColor = new Color32(155, 89, 208, 255);
+        private static readonly Color32 DeltaAdjustedColor = new Color32(102, 217, 239, 255);
 
         private const string DeltaMissColorHex = "D66EFF";
         private const string DeltaRedColorHex = "FF1E1E";
@@ -131,17 +122,14 @@ namespace PlanetGauge
             }
 
             SetVisible(true);
-            // 스타일은 값 캐시로 변경 시에만 메시를 갱신하고, 레이아웃은 게임 UI를 따라 매 프레임 계산한다.
+            // 스타일은 변경 시에만, 레이아웃은 매 프레임 갱신
             UpdateStyle();
             UpdateLayout(meter, meterRect);
             UpdateValue();
             UpdateVisibility();
         }
 
-        /// <summary>
-        /// 외부 녹화기가 캡처 대상으로 등록할 HUD Canvas. 아직 없으면 만든다.
-        /// 새로 만든 Canvas는 숨겨 두고, 표시 여부는 다음 Update가 평소처럼 정한다.
-        /// </summary>
+        /// 외부 녹화용 / 없으면 숨긴 상태로 생성
         internal Canvas GetOrCreateCanvas()
         {
             bool existed = canvasObject != null;
@@ -695,7 +683,7 @@ namespace PlanetGauge
                 return;
             }
 
-            // 별도 Canvas를 소유하되 게임 HUD와 같은 배율 규칙을 사용해 기존 크기를 보존한다.
+            // 별도 Canvas지만 게임 HUD와 같은 배율 규칙 사용
             sourceCanvasScaler = source;
             canvasScaler.uiScaleMode = source.uiScaleMode;
             canvasScaler.referencePixelsPerUnit = source.referencePixelsPerUnit;
@@ -740,8 +728,7 @@ namespace PlanetGauge
             }
 
             Camera sourceCamera = GetCanvasCamera(meterRect.GetComponentInParent<Canvas>());
-            // 평소 HUD Canvas는 ScreenSpaceOverlay라 null이다. 외부 녹화기가 Canvas를
-            // ScreenSpaceCamera로 바꾸면 그 카메라 기준으로 변환해야 화면 안에 배치된다.
+            // 평소엔 null(Overlay) / 녹화기가 ScreenSpaceCamera로 바꾸면 그 카메라 기준으로 변환
             Camera targetCamera = GetCanvasCamera(canvasObject != null ? canvasObject.GetComponent<Canvas>() : null);
             Vector2 sourceSize = GetRenderTargetSize(sourceCamera);
             Vector2 targetSize = GetRenderTargetSize(targetCamera);
@@ -755,8 +742,7 @@ namespace PlanetGauge
                     meterWorldCorners[index]);
                 if (rescale)
                 {
-                    // 게임 창과 녹화 텍스처처럼 해상도가 다르면 화면 비율로 옮긴다.
-                    // 크기가 같으면 계산하지 않아 평소 결과를 그대로 유지한다.
+                    // 게임 창과 녹화 해상도가 다르면 화면 비율로 변환
                     screenPoint = new Vector2(
                         screenPoint.x / sourceSize.x * targetSize.x,
                         screenPoint.y / sourceSize.y * targetSize.y);
@@ -790,7 +776,6 @@ namespace PlanetGauge
                 : null;
         }
 
-        /// <summary>WorldToScreenPoint가 돌려주는 픽셀 좌표의 기준 크기(렌더 대상 전체).</summary>
         private static Vector2 GetRenderTargetSize(Camera camera)
         {
             RenderTexture target = camera != null ? camera.targetTexture : null;
@@ -806,7 +791,7 @@ namespace PlanetGauge
 
         private void UpdateVisibility()
         {
-            // HideGaugeHud와 동일한 4초 EaseInOutCubic 채널로 결과 화면 불투명도를 보간한다.
+            // HideGaugeHud와 같은 4초 EaseInOutCubic 사용
             PlanetGaugeSettings settings = Main.Settings;
             bool disableResultsTransparency = settings != null
                 && settings.DisableResultsHudTransparency;
@@ -816,8 +801,7 @@ namespace PlanetGauge
                     : 1f);
             float resultsHudAlpha = GaugeHudVisibilityTransitions.ResultsHudAlpha;
 
-            // The root group remains opaque so the custom PNG can use its own result
-            // opacity. Apply the normal results fade to each non-skin HUD layer.
+            // 커스텀 PNG는 결과 화면 투명도를 따로 쓰므로 루트는 1 유지
             SetCanvasGroupAlpha(rootCanvasGroup, 1f);
 
             bool customSkin = GaugeSkinManager.Current != null;
@@ -855,10 +839,6 @@ namespace PlanetGauge
             PlanetGaugeEventSettings settings,
             Color32 userGaugeColor)
         {
-            /*
-             * 여러 효과가 동시에 켜졌을 때 게이지와 숫자는 한 색만 가질 수 있다.
-             * 우선순위를 바꾸려면 아래 검사 순서를 옮기면 된다. 모든 활성 효과 문구는 별도로 표시된다.
-             */
             if (GaugeRuntime.IsBlindfolded)
             {
                 return BlindfoldGaugeColor;
@@ -1205,7 +1185,7 @@ namespace PlanetGauge
                 formattedValue,
                 StringComparison.Ordinal))
             {
-                // TMP 텍스트 재빌드는 비용이 있으므로 표시 문자열이 달라질 때만 할당한다.
+                // TMP 재빌드 비용 때문에 문자열이 바뀔 때만 할당
                 lastDisplayedValue = formattedValue;
                 valueText.text = formattedValue;
             }
@@ -1240,7 +1220,7 @@ namespace PlanetGauge
             meter = controller.errorMeter;
             if (meter == null)
             {
-                // HUD 자체 Canvas와 폴백 배치는 입력 계기판 객체 없이도 동작한다.
+                // 입력 계기판이 없어도 동작
                 return true;
             }
 
@@ -1258,7 +1238,7 @@ namespace PlanetGauge
                 meterRect = meter.wrapperRectTransform;
             }
 
-            // 입력 계기판 OFF/비활성은 HUD 표시 조건이 아니다. meterRect는 위치 재현용 선택 입력이다.
+            // 계기판 OFF여도 HUD는 표시 / meterRect는 위치 참고용
             return true;
         }
     }

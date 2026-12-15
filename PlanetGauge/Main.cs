@@ -6,10 +6,7 @@ using UnityModManagerNet;
 
 namespace PlanetGauge
 {
-    /// <summary>
-    /// Unity Mod Manager 진입점이며 모드 활성화, Harmony 패치 수명, 필수 API 검사를 조정한다.
-    /// 게임별 동작은 패치와 <see cref="GaugeRuntime"/>에 위임하고 전역 수명만 소유한다.
-    /// </summary>
+    /// UMM 진입점 / 활성화·Harmony 패치·필수 API 검사
     public static class Main
     {
         internal const string ModId = "PlanetGauge";
@@ -40,12 +37,11 @@ namespace PlanetGauge
 
         internal static string ModDirectory { get; private set; }
 
-        /// <summary>UMM이 읽은 Info.json의 Version. 모드 버전의 단일 원본이다.</summary>
         internal static string ModVersion { get; private set; }
 
         public static bool Load(UnityModManager.ModEntry modEntry)
         {
-            // Load는 등록만 수행한다. 게임 코드를 바꾸는 패치는 사용자가 모드를 켤 때 적용한다.
+            // 여기서는 등록만 / 패치는 모드를 켤 때 적용
             Logger = modEntry.Logger;
             currentModEntry = modEntry;
             ModDirectory = modEntry.Path;
@@ -122,9 +118,7 @@ namespace PlanetGauge
 
             ValidateRequiredGameFields();
 
-            // 등록부터 런타임 호스트 생성까지 하나의 트랜잭션으로 취급한다.
-            // 핵심 패치 대상이 없으면 PatchAll이 예외를 던져 활성화를 취소한다.
-            // 부가 기능 패치는 각 클래스의 Prepare가 PlanetGaugeFeatures로 개별 비활성화한다.
+            // 핵심 패치 대상이 없으면 활성화 취소 / 부가 기능은 각 Prepare에서 개별 비활성화
             harmony = new Harmony(modEntry.Info.Id);
             bool[] eventsWereRegistered = PlanetGaugeEventCatalog.SnapshotRegistered();
             try
@@ -168,10 +162,7 @@ namespace PlanetGauge
             Logger.Log("PlanetGauge가 활성화되었습니다.");
         }
 
-        /// <summary>
-        /// 핵심 기능이 직접 읽고 쓰는 게임 필드. 패치 대상 메서드와 달리 Harmony가 확인하지 않으므로
-        /// 없으면 실행 중 MissingFieldException이 나기 전에 활성화 단계에서 거부한다.
-        /// </summary>
+        /// Harmony가 확인하지 않는 게임 필드를 활성화 단계에서 미리 검사
         private static void ValidateRequiredGameFields()
         {
             PlanetGaugeFeatures.RequireField(typeof(scnEditor), nameof(scnEditor.buttonNoFail));
@@ -198,10 +189,9 @@ namespace PlanetGauge
             PlanetGaugeMapSettingsTransfer.ClearMessages();
             PlanetGaugeConditionalEventRuntime.ClearAll();
 
-            // 레벨/버튼이 이미 이 메타데이터를 참조할 수 있어 현재 프로세스에서는 등록 사전을 유지한다.
-            // Harmony와 런타임 호스트는 제거되므로 비활성 상태에서는 이벤트가 실행되지 않는다.
+            // 레벨·버튼이 아직 참조할 수 있어 이벤트 등록은 유지
 
-            // 이 Harmony ID가 설치한 패치만 제거해 다른 모드의 패치를 보존한다.
+            // 다른 모드의 패치는 건드리지 않기
             if (harmony != null)
             {
                 harmony.UnpatchAll(harmony.Id);
@@ -275,10 +265,7 @@ namespace PlanetGauge
             }
         }
 
-        /// <summary>
-        /// 결과 문자열을 생성하는 짧은 구간에만 noFail을 켜 실패 상세 행을 포함시킨다.
-        /// 실제 클리어 및 저장 판정에는 영향을 주지 않도록 호출 종료 시 즉시 원복한다.
-        /// </summary>
+        /// 결과 문자열 생성 중에만 noFail 켜기 / 클리어·저장 판정에는 영향 없음
         [HarmonyPatch]
         private static class DetailedResultsFailureRowsPatch
         {
@@ -332,8 +319,7 @@ namespace PlanetGauge
                     return;
                 }
 
-                // GenerateResults는 noFail일 때만 놓침/과부하 행을 만든다.
-                // 결과 문자열을 만드는 동안에만 플래그를 빌려 일반 클리어/저장 판정은 유지한다.
+                // GenerateResults는 noFail일 때만 놓침·과부하 행을 생성
                 __state.Controller = controller;
                 __state.RestoreNoFail = true;
                 __state.OriginalNoFail = controller.noFail;
@@ -363,10 +349,7 @@ namespace PlanetGauge
             }
         }
 
-        /// <summary>
-        /// 놓침 뒤 바닐라의 후처리가 멈추지 않도록 CheckPostHoldFail 실행 중에만 noFail을 대여한다.
-        /// 중첩 호출은 <see cref="temporaryMissRecoveryDepth"/>로 추적한다.
-        /// </summary>
+        /// 놓침 후처리가 멈추지 않게 실행 중에만 noFail 켜기
         [HarmonyPatch(typeof(scrPlayer), "CheckPostHoldFail", typeof(long?))]
         private static class CheckPostHoldFailRecoveryPatch
         {

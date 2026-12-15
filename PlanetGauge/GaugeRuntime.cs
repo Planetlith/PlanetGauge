@@ -268,9 +268,7 @@ namespace PlanetGauge
 
             if (initialVfxScrubDepth > 0 && command.ApplyRecoveryCap)
             {
-                // 과거의 상한 즉시 적용은 최종 시작 상태가 확정된 뒤 한 번만 평가한다.
-                // 이후 이벤트(시작 타일 포함)가 상한을 끄거나 강제 제한 없이 다시 설정하면
-                // 이전 보류를 취소한다. 시작 타일의 강제 제한은 아래에서 즉시 적용된다.
+                // 과거 상한의 즉시 적용은 시작 상태 확정 후 한 번만 평가 / 이후 이벤트가 덮으면 보류 취소
                 deferredHistoricalForceRecoveryCap = historicalEvent && command.ForceRecoveryCap;
             }
 
@@ -301,7 +299,7 @@ namespace PlanetGauge
                 }
                 catch (Exception exception)
                 {
-                    // 표시 실패가 이미 확정된 체력과 기존 사망 흐름을 막아서는 안 된다.
+                    // 표시가 실패해도 체력·사망 처리는 계속 진행
                     Main.LogException(
                         "ForceRecovery 표시 전환 등록에 실패해 즉시 표시로 계속합니다.",
                         exception);
@@ -445,7 +443,7 @@ namespace PlanetGauge
                 judgementTotals[index] -= Current;
             }
 
-            // 실제 노페일에서 보호 없는 실패는 노페일 최소값이 아니라 0으로 동결한다.
+            // 실제 노페일에서 보호 없는 실패는 최소값이 아닌 0으로 동결
             SetGauge(0d, true);
         }
 
@@ -462,7 +460,6 @@ namespace PlanetGauge
             return (float)ResolveNext(next, out depleted, out shouldDie);
         }
 
-        /// <summary>강제 회복 후보 값. 동결 중이거나 변화량이 0이면 false.</summary>
         private static bool TryGetForcedRecoveryNext(float amount, bool allowOverhealing, out double next)
         {
             next = Current;
@@ -481,7 +478,6 @@ namespace PlanetGauge
             return true;
         }
 
-        /// <summary>회복은 maximum을 넘지 않게(이미 넘었으면 유지), 감소는 그대로 더한 후보 값.</summary>
         private static double StepTowards(double delta, double maximum)
         {
             if (delta > 0d)
@@ -492,10 +488,7 @@ namespace PlanetGauge
             return Current + delta;
         }
 
-        /// <summary>
-        /// 후보 값을 실제 반영 값으로 바꾸는 순수 계산. 0 이하이면 체력이 소진(depleted)되며,
-        /// 실제 노페일이면 노페일 최소값에서 멈추고 아니면 0이 되어 사망(shouldDie)한다.
-        /// </summary>
+        /// 0 이하면 소진(depleted) / 노페일이면 최소값 유지, 아니면 사망(shouldDie)
         private static double ResolveNext(double next, out bool depleted, out bool shouldDie)
         {
             depleted = next <= 0d;
@@ -515,7 +508,7 @@ namespace PlanetGauge
             return 0d;
         }
 
-        /// <summary>체력 반영의 단일 경로: 값 저장, 소진 시 동결·블라인드 해제, 조건부 이벤트 통지.</summary>
+        /// 체력 변경은 반드시 이 함수를 거치기
         private static void SetGauge(double value, bool depleted)
         {
             double previous = Current;
@@ -580,8 +573,7 @@ namespace PlanetGauge
             catch (Exception exception)
             {
                 Main.LogException("게이지 소진 후 scrPlayer.Die 호출에 실패했습니다.", exception);
-                // Die가 일부 상태를 바꾼 뒤 실패했는지 알 수 없으므로 다른 사망 진입점을
-                // 연달아 호출하거나 다음 판정에서 다시 Die를 시도하지 않는다.
+                // Die가 중간에 실패했을 수 있으므로 재시도 금지
                 runtimeFaulted = true;
             }
             finally

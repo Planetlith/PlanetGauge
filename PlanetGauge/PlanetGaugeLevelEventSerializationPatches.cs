@@ -86,8 +86,7 @@ namespace PlanetGauge
                 return;
             }
 
-            // Decode는 같은 문자열로 enum 파싱과 levelEventsInfo 조회를 수행한다.
-            // 숫자 문자열은 undefined enum으로 파싱되며 등록한 단일 숫자 키와도 일치한다.
+            // 숫자 문자열은 미정의 enum으로 파싱되어 등록한 숫자 키와 일치
             PlanetGaugeEventDescriptor descriptor =
                 PlanetGaugeEventCatalog.FindByName(Convert.ToString(eventType));
             if (descriptor != null)
@@ -155,11 +154,11 @@ namespace PlanetGauge
                 return;
             }
 
-            // 정의되지 않은 enum의 ToString()은 숫자를 반환하므로 사람이 읽을 수 있는 계약명으로 저장한다.
+            // 미정의 enum은 ToString()이 숫자를 반환하므로 이벤트 이름으로 저장
             __result["eventType"] = descriptor.EventName;
             if (__instance.eventType == PlanetGaugeLevelEventRegistry.EventType)
             {
-                // 0.3.5 이하 레벨을 다시 저장할 때 제거된 속성을 JSON에도 남기지 않는다.
+                // 0.3.5 이하 레벨의 제거된 속성은 다시 저장하지 않음
                 __result.Remove(RemovedAutoTileRecoveryKey);
             }
             else if (__instance.eventType == PlanetGaugeConditionalLevelEventRegistry.EventType)
@@ -169,10 +168,7 @@ namespace PlanetGauge
         }
     }
 
-    /// <summary>
-    /// Float 입력이 확정되는 순간 PlanetGauge 값만 보정한다.
-    /// NaN/Infinity는 각 속성 기본값으로 복구하고 회복 상한의 0 이하는 0.1로 올린다.
-    /// </summary>
+    /// Float 입력 보정 / NaN·Infinity는 기본값, 회복 상한은 최소 0.1
     [HarmonyPatch(typeof(ADOFAI.PropertyInfo), nameof(ADOFAI.PropertyInfo.Validate), typeof(float))]
     internal static class PlanetGaugeFloatValidationPatch
     {

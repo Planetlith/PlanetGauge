@@ -2,10 +2,7 @@ using UnityEngine;
 
 namespace PlanetGauge
 {
-    /// <summary>
-    /// 게이지 HUD의 각 표시 범위를 독립적으로 페이드한다.
-    /// 게임플레이 활성 상태와 분리되어 있으며 세션 초기화 시 즉시 전부 표시된다.
-    /// </summary>
+    /// HUD 범위별 숨김·표시 페이드
     internal static class GaugeHudVisibilityTransitions
     {
         private const float DefaultDuration = 3f;
@@ -97,8 +94,7 @@ namespace PlanetGauge
                 return;
             }
 
-            // 각 Bool은 선택 여부가 아니라 해당 범위의 목표 숨김 상태다.
-            // false도 명시적인 표시 명령으로 적용해야 이전 이벤트의 숨김이 남지 않는다.
+            // false도 적용해야 이전 이벤트의 숨김이 남지 않음
             gaugeBar.SetHidden(command.HideGaugeBar, instant);
             gaugeValue.SetHidden(command.HideGaugeValue, instant);
             attributeText.SetHidden(command.HideAttributeText, instant);

@@ -16,12 +16,7 @@ namespace PlanetGauge
         Custom = 2
     }
 
-    /// <summary>
-    /// 인게임 HUD, 디버그 HUD, 에디터 SR 라벨의 폰트 모드(기본·ADOFAI·커스텀) 전환,
-    /// 내장 기본 폰트(<c>esamanru Bold.ttf</c>) 및 사용자 선택 폰트의
-    /// <see cref="TMP_FontAsset"/> 생성·스케일·테두리 머티리얼·캐시·폴백·해제를 관리한다.
-    /// UMM IMGUI 설정 화면의 글꼴은 변경하지 않는다.
-    /// </summary>
+    /// HUD·에디터 라벨 폰트 관리 (기본 / ADOFAI / 커스텀)
     internal static class GaugeHudFontManager
     {
         private enum MessageKind
@@ -568,7 +563,7 @@ namespace PlanetGauge
             created.name = assetNamePrefix + Path.GetFileNameWithoutExtension(fullPath);
             if (IsAlreadyBoldStyle(created.faceInfo.styleName))
             {
-                // 이미 굵은 웨이트를 가진 서체에는 TMP 합성 볼드가 중복 적용되지 않도록 한다.
+                // 이미 굵은 서체에는 TMP 합성 볼드 중복 적용 방지
                 created.boldStyle = 0f;
                 created.boldSpacing = 0f;
             }

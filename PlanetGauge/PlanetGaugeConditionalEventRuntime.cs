@@ -24,10 +24,7 @@ namespace PlanetGauge
         internal string[] Tags { get; }
     }
 
-    /// <summary>
-    /// PlanetGauge 조건부 이벤트의 태그 인덱스와 다중 활성 조건 규칙 테이블을 관리하고,
-    /// 체력 연산 중 기준 체력을 지나갈 때 해당 태그 이벤트를 결정적 순서로 발동시킨다.
-    /// </summary>
+    /// 조건부 이벤트 규칙 관리 / 체력이 기준값을 지나면 태그 이벤트 발동
     internal static class PlanetGaugeConditionalEventRuntime
     {
         private const int MaxTriggerDepth = 4;
@@ -268,8 +265,7 @@ namespace PlanetGauge
 
         internal static void CapturePrepVfxEffects(List<scrFloor> floors, List<LevelEvent> events)
         {
-            // PrepVfx는 재생/재시작/체크포인트마다 새 ffxPlusBase(예: ffxCustomBackgroundPlus)를 만들거나
-            // 타일을 갱신할 수 있으므로, 기존 인덱스를 누적하지 않고 현재 살아있는 floors/events 기준으로 재동기화한다.
+            // PrepVfx가 재생마다 효과를 새로 만들 수 있어 누적하지 않고 재동기화
             RebuildTagIndex(floors, events, true);
         }
 

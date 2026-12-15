@@ -10,10 +10,7 @@ using UnityEngine;
 
 namespace PlanetGauge
 {
-    /// <summary>
-    /// 태그별 장식 스킨 명령을 보관하고 이미지 장식의 최종 렌더 메시를 게이지처럼 자른다.
-    /// 장식 Transform과 PlanetGauge 판정 상태는 수정하지 않는다.
-    /// </summary>
+    /// 태그 장식 이미지를 체력 비율만큼 자르기 / Transform·판정은 수정하지 않음
     internal static class PlanetGaugeDecorationSkinRuntime
     {
         private sealed class TagCommand
@@ -146,8 +143,7 @@ namespace PlanetGauge
                 }
             }
 
-            // StartEffect 안에서 전체 태그 조회, 텍스처 알파 스캔, Mesh 복제를 실행하면 이벤트 프레임이
-            // 멈출 수 있다. 다음 decoration LateUpdate에서 한 번에 조정한다.
+            // 이벤트 프레임 멈춤 방지를 위해 다음 LateUpdate에서 처리
             bindingsDirty = true;
             if (commands.Count == 0 && scrDecorationManager.instance == null)
             {
@@ -163,8 +159,7 @@ namespace PlanetGauge
                 pendingPreparationTags.Add(tags[index]);
             }
 
-            // Decode는 보통 레벨 준비 중 호출된다. 장식 매니저가 이미 준비됐다면 여기서
-            // 읽기 전용 알파 스캔을 끝내 실제 이벤트 실행 프레임으로 비용을 넘기지 않는다.
+            // 장식 매니저가 준비됐으면 알파 스캔을 미리 끝내 실행 프레임 부담 줄이기
             scrDecorationManager manager = scrDecorationManager.instance;
             if (manager != null)
             {
@@ -713,19 +708,14 @@ namespace PlanetGauge
             return bounds;
         }
 
-        /// <summary>
-        /// 게임이 이미 불러온 텍스처에서만 알파 영역을 읽는다. 읽기 가능하면 GetPixels32,
-        /// 아니면 GPU blit으로 복사해 읽는다. 실패하면 전체 범위를 사용한다.
-        /// </summary>
+        /// 이미지의 불투명 영역 찾기 / 실패하면 전체 범위 사용
         private static TextureAlphaBounds ScanTextureAlphaBounds(Texture2D texture)
         {
             try
             {
                 int width = texture.width;
                 int height = texture.height;
-                // 게임(TextureManager)은 장식 텍스처를 불러온 뒤 makeNoLongerReadable로 CPU 사본을 버린다.
-                // 이때 GetPixels32는 UnityException이 아니라 ArgumentException을 던지므로
-                // 예외 종류에 기대지 않고 isReadable로 경로를 고른다.
+                // 게임이 텍스처 CPU 사본을 버려 GetPixels32가 ArgumentException을 던짐 / isReadable로 구분
                 Color32[] pixels = texture.isReadable
                     ? texture.GetPixels32()
                     : ReadPixelsThroughGpu(texture);

@@ -6,10 +6,7 @@ using UnityModManagerNet;
 
 namespace PlanetGauge
 {
-    /// <summary>
-    /// Unity Mod Manager가 직렬화하는 사용자 설정과 설정 GUI를 소유한다.
-    /// public 필드 이름은 저장 파일의 키이므로 이름 변경 시 기존 설정 마이그레이션이 필요하다.
-    /// </summary>
+    /// UMM 설정 + GUI / public 필드명 = 저장 키, 변경 주의
     public sealed class PlanetGaugeSettings : UnityModManager.ModSettings
     {
         private const float FrameOffsetLimit = 4096f;
@@ -95,7 +92,7 @@ namespace PlanetGauge
         public float DeltaRateTokenSizePercent = DefaultDeltaRateTokenSizePercent;
         public bool AlwaysShowDeltaRateToken;
         public int HudTextDefaultsVersion;
-        public KeyCode DebugKey1 = KeyCode.LeftShift; // 구 설정 파일 호환용. 현재 디버그 공통 키는 SightreadKey1/2다.
+        public KeyCode DebugKey1 = KeyCode.LeftShift; // 구 설정 파일 호환용 / 현재는 SightreadKey1·2 사용
         public KeyCode DebugKey2 = KeyCode.F3;
         public KeyCode SightreadKey1 = KeyCode.LeftShift;
         public KeyCode SightreadKey2 = KeyCode.P;
@@ -144,7 +141,6 @@ namespace PlanetGauge
 
         internal void DrawGui()
         {
-            // UMM의 OnGUI에서 매 프레임 호출되는 즉시 모드(IMGUI) 설정 화면이다.
             DrawLanguageSelector();
             GUILayout.Space(14f);
 
@@ -202,7 +198,6 @@ namespace PlanetGauge
             Sanitize();
         }
 
-        /// <summary>PlanetGauge 기본 설정: X-PlanetGauge 모드와 초견 모드.</summary>
         private void DrawGaugeModeSection()
         {
             DrawCategoryHeading(LocalizedStrings.PlanetGaugeSettingsCategory);
@@ -223,7 +218,6 @@ namespace PlanetGauge
             DrawSightreadSettings();
         }
 
-        /// <summary>커스텀 게이지 스킨: 체력/프레임 이미지, 채움 방향, 프레임 오프셋.</summary>
         private void DrawCustomSkinSection()
         {
             DisableCustomSkinResultsTransparency = GUILayout.Toggle(
@@ -330,7 +324,6 @@ namespace PlanetGauge
             }
         }
 
-        /// <summary>글꼴: 모드 선택과 커스텀 글꼴 파일·크기.</summary>
         private void DrawFontSection()
         {
             GUILayout.Label(LocalizedStrings.Format(
@@ -396,7 +389,6 @@ namespace PlanetGauge
             }
         }
 
-        /// <summary>게이지 위치: 크기·위치, 체력 수치, 속성 텍스트, 배율·변화량 토큰.</summary>
         private void DrawGaugePositionSection()
         {
             GUILayout.Label(LocalizedStrings.MainGaugeSize);
@@ -627,7 +619,6 @@ namespace PlanetGauge
             GUILayout.EndHorizontal();
         }
 
-        /// <summary>고급: 단축키와 표시 옵션.</summary>
         private void DrawAdvancedSection()
         {
             GUILayout.Label(GetDebugShortcutLabel());
@@ -658,7 +649,6 @@ namespace PlanetGauge
                 LocalizedStrings.AlwaysShowDeltaRateToken);
         }
 
-        /// <summary>색상: 게이지와 체력 수치 색.</summary>
         private void DrawColorSection()
         {
             GUILayout.Label(LocalizedStrings.MainGaugeColor);
@@ -697,7 +687,7 @@ namespace PlanetGauge
         {
             MigrateHudTextDefaultsIfNeeded();
 
-            // 저장 파일을 사용자가 직접 수정했거나 이전 버전 값이 남아 있어도 UI 범위를 보장한다.
+            // 직접 수정했거나 이전 버전에서 온 설정값 보정
             MainGaugeOffsetX = SanitizePositionFloat(MainGaugeOffsetX, 0f);
             MainGaugeOffsetY = SanitizePositionFloat(MainGaugeOffsetY, -158f);
             MainGaugeSizePercent = SanitizeFloat(MainGaugeSizePercent, 100f, 25f, 200f);
@@ -802,7 +792,7 @@ namespace PlanetGauge
                 return;
             }
 
-            // 각 단계의 정확한 구 기본값만 올리고 다른 사용자 지정값은 보존한다.
+            // 구버전 기본값만 갱신 / 사용자가 바꾼 값은 유지
             if (HudTextDefaultsVersion < 1)
             {
                 if (Mathf.Approximately(AttributeTextSizePercent, 100f))
@@ -944,7 +934,7 @@ namespace PlanetGauge
 
         internal Color32 GetMainGaugeColor()
         {
-            // Sanitize 이후 호출된다는 전제에서 int 설정값을 손실 없이 byte로 변환한다.
+            // Sanitize 이후에만 호출
             return new Color32(
                 (byte)MainGaugeColorR,
                 (byte)MainGaugeColorG,

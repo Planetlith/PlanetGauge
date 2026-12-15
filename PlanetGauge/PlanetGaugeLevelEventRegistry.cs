@@ -138,7 +138,7 @@ namespace PlanetGauge
                 return;
             }
 
-            // 외부 아이콘이 없거나 손상된 경우에만 게임의 설정 이벤트 아이콘을 빌린다.
+            // 외부 아이콘이 없거나 손상됐을 때만 게임 아이콘 사용
             icon = PlanetGaugeEventRegistration.BorrowIcon(
                 EventType,
                 LevelEventType.EventSettings,
@@ -190,10 +190,7 @@ namespace PlanetGauge
                     throw new InvalidDataException("PNG 데이터를 Unity Texture2D로 변환하지 못했습니다.");
                 }
 
-                /*
-                 * 원본이 현재 300x300이어도 에디터의 고정 아이콘 슬롯이 크기를 맞춘다.
-                 * 128 PPU를 사용해 추후 128x128 파일로 교체해도 동일한 스케일 계약을 유지한다.
-                 */
+                // 아이콘을 128x128로 교체해도 크기가 유지되도록 128 PPU 사용
                 customIcon = Sprite.Create(
                     texture,
                     new Rect(0f, 0f, texture.width, texture.height),
@@ -465,7 +462,7 @@ namespace PlanetGauge
 
             ADOFAI.PropertyInfo recoveryCap = CreateFloatProperty(
                 info, PlanetGaugeFloatRules.RecoveryCap, LocalizedStrings.RecoveryCapLabel, "%", 0.1f, float.MaxValue);
-            // PropertyInfo.ValueMatch는 Bool 조건에서 소문자 "true"를 요구한다.
+            // PropertyInfo.ValueMatch는 소문자 "true"만 인식
             recoveryCap.showIfVals.Add(Tuple.Create(RecoveryCapEnabledKey, "true"));
             AddProperty(info, recoveryCap, 17);
 
@@ -540,7 +537,6 @@ namespace PlanetGauge
             return PlanetGaugeEventRegistration.CreateProperty(info, name, type, defaultValue, label);
         }
 
-        /// <summary>Float 속성의 기본값은 <see cref="PlanetGaugeFloatRules"/>에서 가져온다.</summary>
         private static ADOFAI.PropertyInfo CreateFloatProperty(
             LevelEventInfo info,
             PlanetGaugeFloatRule rule,

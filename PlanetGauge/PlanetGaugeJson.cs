@@ -6,16 +6,9 @@ using System.Text;
 
 namespace PlanetGauge
 {
-    /// <summary>
-    /// .plgg JSON 입출력. 읽기는 게임의 레벨 파일 처리기(GDMiniJSON)를 그대로 쓰고,
-    /// 쓰기만 사람이 읽기 쉬운 2칸 들여쓰기로 직접 출력한다(기존 .plgg와 같은 모양).
-    /// 읽기 결과: Dictionary&lt;string, object&gt;, List&lt;object&gt;, string, bool, int, float, null.
-    /// GDMiniJSON은 현재 스레드 문화권으로 숫자를 읽는다. 게임이 시작 시 메인 스레드를 en-US로
-    /// 고정하므로(ADOStartup) 메인 스레드에서만 호출한다. 잘못된 JSON은 null 또는 예외가 된다.
-    /// </summary>
+    /// .plgg JSON 입출력 / 숫자 파싱이 문화권을 타므로 메인 스레드에서만 호출
     internal static class PlanetGaugeJson
     {
-        /// <summary>올바른 JSON이 아니면 null.</summary>
         internal static object Deserialize(string json)
         {
             if (string.IsNullOrEmpty(json))

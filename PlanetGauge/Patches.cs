@@ -3,7 +3,6 @@ using HarmonyLib;
 
 namespace PlanetGauge
 {
-    // 세션 경계 패치: 이전 플레이의 게이지 및 보류 상태가 다음 시도에 누출되지 않게 한다.
     [HarmonyPatch(typeof(scnEditor), nameof(scnEditor.Play))]
     internal static class EditorPlayPatch
     {
@@ -25,7 +24,7 @@ namespace PlanetGauge
         }
     }
 
-    // 중간 타일 재생 준비 중 과거 ffxPlusBase 효과가 다시 실행되므로 실제 시작 타일을 보존한다.
+    // 재생 준비 중 과거 효과가 다시 실행되므로 실제 시작 타일 보존
     [HarmonyPatch(typeof(scnGame), nameof(scnGame.Play), typeof(int), typeof(bool))]
     internal static class GamePlayStartFloorPatch
     {
@@ -51,7 +50,7 @@ namespace PlanetGauge
         }
     }
 
-    // WaitForStartCo 코루틴이 실제 과거 효과를 실행하는 정확한 동기 구간이다.
+    // WaitForStartCo가 과거 효과를 실행하는 구간
     [HarmonyPatch(typeof(scrVfxPlus), nameof(scrVfxPlus.ScrubToTime), typeof(float))]
     internal static class InitialVfxScrubPatch
     {
@@ -133,18 +132,14 @@ namespace PlanetGauge
         {
             if (GaugeRuntime.ShouldHandle())
             {
-                // 커스텀 레벨의 승리 시간, 축하 문구, 결과 저장이 시작되기 전에
-                // 결과 HUD 상태를 확정하고 Blindfold를 해제한다.
+                // 결과 저장 전에 HUD 상태 확정 + Blindfold 해제
                 GaugeRuntime.MarkLevelCompleted();
                 GaugeRuntime.DisableBlindfoldForLevelCompletion();
             }
         }
     }
 
-    /// <summary>
-    /// 바닐라가 확정해 기록한 판정을 관찰해 게이지에 반영한다.
-    /// 실패 피해는 Die가 소유하며, 원본 종료 후 실제 noFail 상태에서 일반 판정만 적용한다.
-    /// </summary>
+    /// 바닐라 최종 판정을 게이지에 반영 / 실패 피해는 Die에서만 처리
     [HarmonyPatch(typeof(scrPlanet), nameof(scrPlanet.SwitchChosen), typeof(long?))]
     internal static class SwitchChosenPatch
     {
@@ -152,7 +147,7 @@ namespace PlanetGauge
 
         private struct SwitchState
         {
-            // Harmony의 __state는 같은 원본 호출의 Prefix/Postfix 사이에서만 전달된다.
+            // __state는 같은 호출의 Prefix/Postfix 사이에서만 전달됨
             internal bool Track;
             internal scrPlayer Player;
             internal VanillaJudgementObservation.Token Observation;
@@ -211,8 +206,7 @@ namespace PlanetGauge
                 && GaugeRuntime.EventSettings.FailureProtection
                 && GaugeRuntime.Current > 0f)
             {
-                // 원본 SwitchChosen 전체가 바닐라 무적모드와 같은 분기를 타게 한다.
-                // PG 차감은 원본 호출이 끝난 뒤 실제 noFail을 복원하고 처리한다.
+                // 원본은 무적모드 분기를 타게 하고, PG 차감은 실제 noFail 복원 후 처리
                 __state.TemporaryNoFailController = controller;
                 __state.RestoreTemporaryNoFail = true;
                 __state.OriginalNoFail = controller.noFail;
@@ -236,8 +230,7 @@ namespace PlanetGauge
                 && __result != __instance
                 && GaugeRuntime.ShouldHandle(__state.Player))
             {
-                // 별도 이벤트 토글 없이 자동 플레이와 Auto 타일은 항상 회복한다.
-                // BlockRecovery 및 회복 배율·상한은 일반 양수 변화량과 동일하게 적용된다.
+                // 자동 플레이·Auto 타일은 항상 회복 / BlockRecovery·배율·상한은 동일 적용
                 GaugeRuntime.ApplyAutomaticRecovery();
                 return;
             }
@@ -307,10 +300,7 @@ namespace PlanetGauge
         }
     }
 
-    /// <summary>
-    /// 원본 사망 요청을 게이지 차감으로 변환하고, 게이지가 남으면 게임의 noFail 복구 경로를 빌린다.
-    /// 임시 플래그는 Postfix와 Finalizer 양쪽에서 복원해 원본 예외 발생 시에도 상태 누출을 막는다.
-    /// </summary>
+    /// 사망 요청을 게이지 차감으로 변환 / 게이지가 남으면 noFail 복구 경로 사용
     [HarmonyPatch(typeof(scrPlayer), nameof(scrPlayer.Die))]
     internal static class PlayerDiePatch
     {
@@ -345,7 +335,7 @@ namespace PlanetGauge
             scrController controller = scrController.instance;
             if (controller == null) return;
 
-            // 하나의 Die 패치가 외부 noFail을 보존/복원하여 bridge 실행 순서 의존을 없앤다.
+            // 외부 noFail 보존·복원을 한 패치에서 처리해 실행 순서 의존 제거
             __state.Controller = controller;
             __state.OriginalNoFail = controller.noFail;
             __state.RestoreNoFail = true;
@@ -355,7 +345,7 @@ namespace PlanetGauge
             if (GaugeRuntime.IsForcingDeath || hitbox || GaugeRuntime.IsAutoPlay(__instance))
                 return;
 
-            // 실패 판정 표시와 fail-bar 잔여 상태는 차감하지 않는다. 실제 Die 요청만 소유한다.
+            // 실패 판정 표시·fail-bar는 차감하지 않고 실제 Die 요청만 처리
             bool shouldDie = GaugeRuntime.ApplyJudgement(overload
                 ? HitMargin.FailOverload
                 : HitMargin.FailMiss);
@@ -363,7 +353,7 @@ namespace PlanetGauge
 
             if (shouldDie) return;
 
-            // 실제 무적과 PG 보호 모두 원본의 복구 Hit를 그대로 사용한다.
+            // 실제 무적과 PG 보호 모두 원본 복구 Hit 사용
             if (!controller.noFail)
             {
                 temporaryNoFailDepth++;
@@ -387,7 +377,7 @@ namespace PlanetGauge
 
         private static void RestoreTemporaryNoFail(ref DieState state)
         {
-            // 이 메서드는 Postfix와 Finalizer에서 모두 호출될 수 있으므로 반드시 멱등이어야 한다.
+            // Postfix와 Finalizer에서 중복 호출돼도 안전해야 함
             if (state.RestoreNoFail && state.Controller != null)
             {
                 state.Controller.noFail = state.OriginalNoFail;

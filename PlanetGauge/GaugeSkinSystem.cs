@@ -37,10 +37,6 @@ namespace PlanetGauge
                 + " Y=" + MinY + ".." + MaxY;
         }
 
-        /// <summary>
-        /// 모든 프레임에서 알파가 0이 아닌 픽셀을 감싸는 영역. 게이지 스킨(PNG/GIF)과 장식 스킨이 공유한다.
-        /// 완전히 투명하면 false.
-        /// </summary>
         internal static bool TryFind(Color32[][] frames, int width, int height, out GaugeSkinPixelBounds bounds)
         {
             int minX = width;
@@ -515,7 +511,7 @@ namespace PlanetGauge
             Texture2D texture = null;
             try
             {
-                // LoadImage가 실제 크기로 텍스처를 다시 잡는다. 헤더가 확장자와 다르면 여기서 실패한다.
+                // 헤더가 확장자와 다르면 LoadImage에서 실패
                 texture = CreateTexture(label, 2, 2);
                 if (!LoadUnityImage(texture, bytes))
                 {

@@ -4,10 +4,6 @@ using UnityEngine;
 
 namespace PlanetGauge
 {
-    /// <summary>
-    /// 레벨 이벤트의 "속성 설정" 드롭다운에 저장되는 값이다.
-    /// 실제 판정값 반영은 <see cref="GaugeRuntime"/>가 담당한다.
-    /// </summary>
     internal enum PlanetGaugeAttributeMode
     {
         Normal = 0,
@@ -176,10 +172,7 @@ namespace PlanetGauge
         internal PlanetGaugeJudgementDeltas CustomDeltas { get; }
     }
 
-    /// <summary>
-    /// 이벤트 하나가 현재 런타임 설정 중 어떤 값만 바꿀지 나타낸다.
-    /// PropertyInfo의 O/X 상태는 LevelEvent.disabled에 저장되며 여기서 한 번만 해석한다.
-    /// </summary>
+    /// 이벤트가 바꿀 설정값 / O/X는 LevelEvent.disabled에서 읽음
     internal struct PlanetGaugeEventCommand
     {
         internal bool ApplyAttributeMode;
@@ -265,7 +258,6 @@ namespace PlanetGauge
         }
     }
 
-    /// <summary>SetPlanetGauge Float 속성 하나의 저장 키·기본값·보정 규칙.</summary>
     internal sealed class PlanetGaugeFloatRule
     {
         private readonly Func<float, float> sanitize;
@@ -291,10 +283,7 @@ namespace PlanetGauge
         }
     }
 
-    /// <summary>
-    /// SetPlanetGauge Float 속성 보정의 단일 원본. 에디터 입력 확정, Encode, 이벤트 Decode,
-    /// .plgg 가져오기/내보내기가 모두 이 표를 사용한다. 저장 키는 변경하지 않는다.
-    /// </summary>
+    /// Float 속성 기본값·보정 규칙은 여기서만 수정 / 저장 키 변경 금지
     internal static class PlanetGaugeFloatRules
     {
         internal static readonly PlanetGaugeFloatRule Multiplier = new PlanetGaugeFloatRule(

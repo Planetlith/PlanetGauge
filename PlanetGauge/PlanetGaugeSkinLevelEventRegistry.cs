@@ -10,10 +10,7 @@ namespace PlanetGauge
         Vertical = 1
     }
 
-    /// <summary>
-    /// 태그 장식을 PlanetGauge 체력 비율로 변형하는 장식 이벤트 계약이다.
-    /// 실제 게이지 판정이나 기본 HUD에는 관여하지 않는다.
-    /// </summary>
+    /// 태그 장식용 스킨 이벤트 / 판정·기본 HUD와 무관
     internal static class PlanetGaugeSkinLevelEventRegistry
     {
         internal const int NumericEventId = 0x5048;
@@ -86,7 +83,7 @@ namespace PlanetGauge
                 taroDLC = false,
                 executionTime = LevelEventExecutionTime.OnBar,
                 allowFirstFloor = true,
-                // 장식을 대상으로 삼는 타일 이벤트이지 AddDecoration 자체는 아니다.
+                // 장식을 대상으로 하는 타일 이벤트 / AddDecoration 아님
                 isDecoration = false,
                 useGroups = false,
                 stretchViewport = false,

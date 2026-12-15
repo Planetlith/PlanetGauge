@@ -124,11 +124,9 @@ namespace PlanetGauge
             }
             catch (ArgumentException)
             {
-                // 일부 단일 프레임 GIF에는 프레임 시간 메타데이터가 없다.
             }
             catch (ExternalException)
             {
-                // 메타데이터를 읽지 못하면 프레임마다 기본 0.1초를 사용한다.
             }
 
             return durations;

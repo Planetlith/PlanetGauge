@@ -6,10 +6,6 @@ using UnityEngine;
 
 namespace PlanetGauge
 {
-    /// <summary>
-    /// PlanetGauge가 등록하는 커스텀 이벤트 하나의 식별 정보와 수명 함수.
-    /// 이벤트 종류별 분기를 패치마다 반복하지 않도록 <see cref="PlanetGaugeEventCatalog"/>가 목록으로 보관한다.
-    /// </summary>
     internal sealed class PlanetGaugeEventDescriptor
     {
         internal PlanetGaugeEventDescriptor(
@@ -47,13 +43,12 @@ namespace PlanetGauge
         internal Action EnsureIcon { get; }
         internal Func<string> GetDisplayName { get; }
 
-        /// <summary>이 이벤트에 필요한 게임 API가 있는지(<see cref="PlanetGaugeFeatures"/>).</summary>
         internal Func<bool> IsAvailable { get; }
     }
 
     internal static class PlanetGaugeEventCatalog
     {
-        /// <summary>등록 순서이자 인스펙터 대체 선택 우선순위다.</summary>
+        /// 등록 순서 = 인스펙터 대체 선택 우선순위
         internal static readonly PlanetGaugeEventDescriptor[] All =
         {
             new PlanetGaugeEventDescriptor(
@@ -119,7 +114,6 @@ namespace PlanetGauge
             return null;
         }
 
-        /// <summary>사용 가능한 이벤트가 모두 등록돼 있으면 true.</summary>
         internal static bool AllRegistered()
         {
             for (int index = 0; index < All.Length; index++)
@@ -133,10 +127,7 @@ namespace PlanetGauge
             return true;
         }
 
-        /// <summary>
-        /// 사용 가능한 이벤트의 등록을 시도하고, 게임 사전이 아직 준비되지 않아 하나라도 등록하지 못했으면 false.
-        /// API가 없어 꺼진 이벤트는 건너뛴다.
-        /// </summary>
+        /// 게임 사전이 준비되지 않았으면 false / API가 없는 이벤트는 건너뛰기
         internal static bool TryRegisterAll()
         {
             bool allRegistered = true;
@@ -151,7 +142,6 @@ namespace PlanetGauge
             return allRegistered;
         }
 
-        /// <summary>이번 활성화에서 새로 등록한 것만 되돌린다.</summary>
         internal static void RollbackExcept(bool[] wasRegistered)
         {
             for (int index = 0; index < All.Length; index++)
@@ -186,9 +176,6 @@ namespace PlanetGauge
         }
     }
 
-    /// <summary>
-    /// 세 커스텀 이벤트 레지스트리가 공유하는 GCS 등록·해제와 PropertyInfo 생성 도우미.
-    /// </summary>
     internal static class PlanetGaugeEventRegistration
     {
         internal static bool AreGameRegistriesReady()
@@ -221,10 +208,7 @@ namespace PlanetGauge
                 && string.Equals(registeredName, eventName, StringComparison.Ordinal);
         }
 
-        /// <summary>
-        /// 게임 사전이 준비됐으면 숫자 키 하나로 등록하고 true를 반환한다.
-        /// 편집기는 levelEventsInfo.Values를 순회하므로 이름 키를 함께 넣으면 버튼이 중복된다.
-        /// </summary>
+        /// 숫자 키로만 등록 / 이름 키도 넣으면 에디터 버튼 중복
         internal static bool TryRegister(int numericId, string eventName, LevelEventInfo info)
         {
             if (!AreGameRegistriesReady())
@@ -287,9 +271,6 @@ namespace PlanetGauge
             }
         }
 
-        /// <summary>
-        /// 아직 아이콘이 없으면 후보 이벤트 아이콘 중 처음 찾은 것을 빌려 등록하고 그 Sprite를 반환한다.
-        /// </summary>
         internal static Sprite BorrowIcon(LevelEventType eventType, params LevelEventType[] candidates)
         {
             if (GCS.levelEventIcons == null || GCS.levelEventIcons.ContainsKey(eventType))
@@ -365,7 +346,6 @@ namespace PlanetGauge
             }
         }
 
-        /// <summary>속성 O/X(LevelEvent.disabled)가 O이거나 기록이 없으면 true.</summary>
         internal static bool IsPropertyEnabled(LevelEvent levelEvent, string propertyName)
         {
             bool disabled;

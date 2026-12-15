@@ -43,11 +43,8 @@ namespace PlanetGauge
         internal bool MapMismatch { get; set; }
     }
 
-    /// <summary>
-    /// 레벨 에디터에 열려 있는 맵의 SetPlanetGauge 이벤트를 .plgg(JSON) 파일로 내보내거나
-    /// .plgg 파일을 현재 열린 에디터 씬에 교체 적용한다.
-    /// SetPlanetGauge 이벤트 스키마/로직이 크게 변경될 경우 이 클래스의 직렬화·역직렬화 및 버전 호환성을 함께 검토해야 한다.
-    /// </summary>
+    /// SetPlanetGauge 이벤트를 .plgg로 내보내기·가져오기
+    /// 이벤트 속성 변경 시 구버전 .plgg 호환 확인
     internal static class PlanetGaugeMapSettingsTransfer
     {
         internal const string FileExtension = ".plgg";
@@ -134,7 +131,7 @@ namespace PlanetGauge
                 return Main.ModVersion.Trim();
             }
 
-            // UMM 밖(빌드 검증 등)에서는 csproj가 Info.json에서 생성한 어셈블리 특성을 쓴다.
+            // UMM 밖에서는 어셈블리 버전 사용
             AssemblyInformationalVersionAttribute infoAttr =
                 (AssemblyInformationalVersionAttribute)Attribute.GetCustomAttribute(
                     typeof(Main).Assembly,
@@ -144,7 +141,7 @@ namespace PlanetGauge
 
         internal static bool CanOperateInEditor(out MapSettingsAvailabilityReason reason)
         {
-            // 게임 API가 없어 기능이 꺼진 경우도 '사용 불가'로 취급한다(사유는 활성화 로그에 남는다).
+            // 게임 API가 없을 때도 사용 불가로 처리
             if (!Main.IsEnabled || !PlanetGaugeFeatures.MapSettingsTransfer)
             {
                 reason = MapSettingsAvailabilityReason.ModDisabled;
@@ -319,7 +316,7 @@ namespace PlanetGauge
                     return false;
                 }
 
-                // 다이얼로그가 열려 있는 동안 씬 상태가 바뀌었을 수 있으므로 다시 검사한다.
+                // 파일 창이 열린 동안 씬이 바뀌었을 수 있어 재검사
                 if (!CanOperateInEditor(out availability))
                 {
                     SetAvailabilityStatus(availability);
@@ -472,10 +469,7 @@ namespace PlanetGauge
             return true;
         }
 
-        /// <summary>
-        /// "0.5.1", "v0.3.6M", "0.5.0-beta"처럼 앞쪽 숫자 2~4개를 비교 가능한 버전으로 읽는다.
-        /// 숫자 뒤의 접미사는 비교에 쓰지 않는다.
-        /// </summary>
+        /// "v0.3.6M", "0.5.0-beta" 등에서 앞쪽 숫자 2~4개만 비교
         internal static bool TryParseComparableVersion(string raw, out Version parsed)
         {
             parsed = null;
@@ -514,7 +508,6 @@ namespace PlanetGauge
                 }
             }
 
-            // 같은 타일 내 이벤트 순서는 유지하면서 타일 번호 오름차순으로 정렬한다.
             indexed.Sort((left, right) =>
             {
                 int floorCompare = left.Value.floor.CompareTo(right.Value.floor);
@@ -632,7 +625,7 @@ namespace PlanetGauge
                 encoded[key] = ConvertPropertyForJson(property, key, value);
             }
 
-            // 커스텀 편집된 .adofai에서 angleOffset을 가진 경우 손실 없이 보존한다.
+            // 직접 편집한 .adofai의 angleOffset 보존
             if (eventData != null)
             {
                 object rawAngleOffset;
@@ -1387,10 +1380,7 @@ namespace PlanetGauge
             return sanitized;
         }
 
-        /// <summary>
-        /// 파일명·예외 문자열을 UMM IMGUI 상태 메시지에 넣기 전에 한 줄로 만들고,
-        /// Rich-Text 태그로 해석되지 않게 꺾쇠를 바꾸고, 길이를 자른다.
-        /// </summary>
+        /// GUI 메시지용 정리 / 한 줄로 합치고 Rich-Text 태그 무효화
         internal static string SanitizeMessageFragment(string raw, int maxLength)
         {
             if (string.IsNullOrEmpty(raw))

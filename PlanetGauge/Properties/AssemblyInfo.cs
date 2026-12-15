@@ -1,16 +1,10 @@
 using System.Reflection;
 using System.Runtime.InteropServices;
 
-// 어셈블리에 대한 일반 정보는 다음 특성 집합을 통해 
-// 제어됩니다. 어셈블리와 관련된 정보를 수정하려면
-// 이러한 특성 값을 변경하세요.
 [assembly: AssemblyTitle("PlanetGauge")]
 [assembly: AssemblyProduct("PlanetGauge")]
 [assembly: AssemblyCopyright("Copyright ©SHADOW_SDW.2026")]
 
-// ComVisible을 false로 설정하면 이 어셈블리의 형식이 COM 구성 요소에 
-// 표시되지 않습니다. COM에서 이 어셈블리의 형식에 액세스하려면
-// 해당 형식에 대해 ComVisible 특성을 true로 설정하세요.
 [assembly: ComVisible(false)]
 
-// 버전 특성은 PlanetGauge.csproj가 Info.json의 "Version"에서 생성한다. 여기에 직접 적지 않는다.
+// 버전은 Info.json에서 자동 생성 / 여기에 적지 않기

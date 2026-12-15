@@ -3,29 +3,23 @@ using UnityEngine;
 
 namespace PlanetGauge
 {
-    /// <summary>
-    /// 외부 영상 녹화 모드(예: OrbitRender)를 위한 공개 캡처 API다.
-    /// 녹화기는 PlanetGauge 어셈블리를 참조하지 않고 리플렉션으로 이 클래스만 찾는다.
-    /// 멤버 이름·시그니처를 바꾸면 Version을 올린다.
-    /// </summary>
+    /// OrbitRender 등 외부 녹화용 캡처 API
+    /// 리플렉션으로 호출됨 / 이름·시그니처 변경 시 Version 올리기
     public static class CaptureApi
     {
         private static bool capturing;
         private static bool previousEditorGaugeEnabled;
 
-        /// <summary>계약 버전. 하위 호환이 깨지는 변경에서만 올린다.</summary>
         public static int Version
         {
             get { return 1; }
         }
 
-        /// <summary>모드가 켜져 있어 캡처를 시작할 수 있다.</summary>
         public static bool IsAvailable
         {
             get { return Main.IsEnabled; }
         }
 
-        /// <summary>메인 HUD Canvas(PlanetGauge.MainHudCanvas). 아직 없으면 만든다. 비활성 상태면 null.</summary>
         public static Canvas HudCanvas
         {
             get
@@ -47,13 +41,7 @@ namespace PlanetGauge
             }
         }
 
-        /// <summary>
-        /// 에디터 게이지를 켜고 HUD 애니메이션 시계를 <paramref name="seconds"/>로 바꾼다.
-        /// 켜기 전 에디터 게이지 상태는 EndCapture에서 복원한다. 레벨 재생 전에 호출해야
-        /// 게이지 세션이 정상적으로 준비된다.
-        /// </summary>
-        /// <param name="seconds">녹화 시간(초). 단조 증가해야 한다.</param>
-        /// <returns>에디터 게이지가 켜졌으면 true.</returns>
+        /// seconds: 녹화 시간(초), 단조 증가 / 레벨 재생 전에 호출
         public static bool BeginCapture(Func<double> seconds)
         {
             if (seconds == null || !Main.IsEnabled)
@@ -92,10 +80,6 @@ namespace PlanetGauge
             }
         }
 
-        /// <summary>
-        /// 시계를 실제 시간으로 되돌리고 에디터 게이지를 BeginCapture 전 상태로 복원한다.
-        /// 캡처 중이 아니면 아무것도 하지 않는다.
-        /// </summary>
         public static void EndCapture()
         {
             if (!capturing)
@@ -123,7 +107,6 @@ namespace PlanetGauge
             }
         }
 
-        /// <summary>모드 비활성화 시 캡처 상태만 정리한다(게이지는 Disable이 끈다).</summary>
         internal static void ResetForDisable()
         {
             capturing = false;

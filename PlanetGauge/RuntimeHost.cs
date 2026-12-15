@@ -2,10 +2,7 @@ using UnityEngine;
 
 namespace PlanetGauge
 {
-    /// <summary>
-    /// Unity 생명주기와 일반 C# 객체로 구현된 모드 UI를 연결하는 영구 호스트다.
-    /// 장면이 바뀌어도 하나만 유지되며, 에디터 인스턴스 교체와 HUD 갱신을 감시한다.
-    /// </summary>
+    /// 모드 UI 갱신용 영구 호스트 / 장면이 바뀌어도 하나만 유지
     internal sealed class RuntimeHost : MonoBehaviour
     {
         private static RuntimeHost instance;
@@ -19,7 +16,7 @@ namespace PlanetGauge
 
         internal static void Create()
         {
-            // 모드 토글이 중복 호출되어도 Update 루프는 하나만 존재해야 한다.
+            // 중복 생성 방지
             if (instance != null)
             {
                 return;
@@ -42,7 +39,6 @@ namespace PlanetGauge
             instance = null;
         }
 
-        /// <summary>메인 HUD Canvas. 호스트가 없으면 null이다.</summary>
         internal static Canvas MainHudCanvas
         {
             get
@@ -69,14 +65,14 @@ namespace PlanetGauge
 
         private void Update()
         {
-            // HUD 전환은 GaugeClock(평소 unscaled 시간, 녹화 중에는 녹화기 시간)을 따른다.
+            // HUD 전환은 GaugeClock 기준 / 녹화 중엔 녹화기 시간
             GaugeVisualTransitions.Tick(GaugeClock.DeltaTime);
             GaugeHudVisibilityTransitions.Tick(GaugeClock.DeltaTime);
 
             scnEditor editor = scnEditor.instance;
             if (editor != observedEditor)
             {
-                // 에디터는 장면 전환 때 새 인스턴스로 교체되므로 이전 UI 참조를 폐기한다.
+                // 장면 전환으로 에디터가 교체되면 이전 UI 참조 폐기
                 observedEditor = editor;
                 EditorGaugeButton.Destroy();
 
@@ -122,7 +118,7 @@ namespace PlanetGauge
 
         private static bool GetDebugKey(KeyCode key)
         {
-            // 기존 기본 단축키의 "Shift"는 좌우 Shift 모두를 의미했다.
+            // 기존 "Shift" 단축키는 좌우 모두 인식
             return key == KeyCode.LeftShift
                 ? Input.GetKey(KeyCode.LeftShift) || Input.GetKey(KeyCode.RightShift)
                 : Input.GetKey(key);
@@ -138,7 +134,7 @@ namespace PlanetGauge
 
         private void LateUpdate()
         {
-            // 게임 HUD의 레이아웃과 애니메이션이 반영된 뒤 게이지 위치를 계산한다.
+            // 게임 HUD 배치가 끝난 뒤 게이지 위치 계산
             if (mainGaugeHud != null)
             {
                 mainGaugeHud.Update();

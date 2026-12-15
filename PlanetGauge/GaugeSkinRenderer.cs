@@ -101,7 +101,7 @@ namespace PlanetGauge
             layerRootObject.transform.SetParent(parent, false);
             Stretch(layerRootObject.GetComponent<RectTransform>());
 
-            // 같은 컨테이너의 동일 좌표계를 사용한다. 형제 순서만 프레임 뒤/체력 앞으로 고정한다.
+            // 형제 순서: 프레임 뒤 / 체력 앞
             frameGraphic = CreateLayerGraphic(
                 "PlanetGauge.SkinFrame",
                 layerRootObject.transform);
@@ -168,7 +168,7 @@ namespace PlanetGauge
             float clampedBlindfoldOpacity = Mathf.Clamp01(blindfoldOpacity);
             if (clampedBlindfoldOpacity >= 0.999f)
             {
-                // 실제 채움 레이어를 제거해야 반투명 PNG에서도 현재 체력의 경계가 비치지 않는다.
+                // 반투명 PNG에 현재 체력 경계가 비치지 않게 실제 채움 레이어 제거
                 healthGraphic.ClearLayer();
             }
             else

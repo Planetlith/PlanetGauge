@@ -6,12 +6,7 @@ using HarmonyLib;
 
 namespace PlanetGauge
 {
-    /// <summary>
-    /// 부가 기능별 게임 API 가용성. 기능마다 처음 물어볼 때 한 번만 검사하고 결과를 기억한다.
-    /// API가 없으면 경고를 남기고 해당 기능의 Harmony 패치(Prepare)와 등록만 건너뛰며,
-    /// 체력 게이지 핵심 기능은 계속 동작한다.
-    /// 핵심 패치의 대상 메서드는 Harmony가 PatchAll에서 직접 확인하므로 여기서 다시 검사하지 않는다.
-    /// </summary>
+    /// 부가 기능별 게임 API 확인 / 없으면 해당 기능만 끄고 게이지는 계속 동작
     internal static class PlanetGaugeFeatures
     {
         private static bool? customEvents;
@@ -20,31 +15,26 @@ namespace PlanetGauge
         private static bool? mapSettingsTransfer;
         private static bool? requiredMods;
 
-        /// <summary>SetPlanetGauge 이벤트 등록·직렬화·에디터 통합.</summary>
         internal static bool CustomEvents
         {
             get { return Check(ref customEvents, "커스텀 이벤트", ValidateCustomEvents); }
         }
 
-        /// <summary>SetPlanetGaugeConditionalEvents 조건부 태그 발동.</summary>
         internal static bool ConditionalEvents
         {
             get { return CustomEvents && Check(ref conditionalEvents, "조건부 이벤트", ValidateConditionalEvents); }
         }
 
-        /// <summary>PlanetgaugeSkin 장식 스킨.</summary>
         internal static bool DecorationSkin
         {
             get { return CustomEvents && Check(ref decorationSkin, "장식 스킨", ValidateDecorationSkin); }
         }
 
-        /// <summary>.plgg 맵 설정 내보내기/가져오기.</summary>
         internal static bool MapSettingsTransfer
         {
             get { return CustomEvents && Check(ref mapSettingsTransfer, ".plgg 설정 전송", ValidateMapSettingsTransfer); }
         }
 
-        /// <summary>레벨 requiredMods 기록과 의존성 검사 보정.</summary>
         internal static bool RequiredMods
         {
             get { return Check(ref requiredMods, "requiredMods 연동", ValidateRequiredMods); }

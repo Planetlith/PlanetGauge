@@ -18,9 +18,7 @@ namespace PlanetGauge
         internal Color32 Color;
     }
 
-    /// <summary>
-    /// ForceRecovery의 표시 전용 상태다. 논리 체력과 사망 판단은 계속 GaugeRuntime만 소유한다.
-    /// </summary>
+    /// ForceRecovery 표시 전용 / 실제 체력은 GaugeRuntime이 관리
     internal static class GaugeVisualTransitions
     {
         internal const float ForceTransitionDuration = 0.75f;
@@ -168,8 +166,7 @@ namespace PlanetGauge
                 return;
             }
 
-            // 겹친 강제 회복은 현재 표시 오프셋에서 새 실제값으로 자연스럽게 이어 붙인다.
-            // List.Add의 최초 backing-array 할당과 이벤트 수만큼의 매 프레임 순회를 피한다.
+            // 겹친 강제 회복은 현재 표시 위치에서 이어가기 / 목록을 쓰지 않아 할당·순회 없음
             float remainingOffset = GetRemainingOffset();
             forceTransition = new ForceTransition
             {

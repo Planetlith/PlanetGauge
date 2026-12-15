@@ -4,9 +4,7 @@ using HarmonyLib;
 
 namespace PlanetGauge
 {
-    /// <summary>
-    /// Removes PlanetGauge from the dependency check while preserving any other missing mods.
-    /// </summary>
+    /// 의존성 검사에서 PlanetGauge만 제외 / 다른 누락 모드는 유지
     [HarmonyPatch(typeof(RDEditorUtils), nameof(RDEditorUtils.CheckModsDependency), typeof(object[]))]
     internal static class PlanetGaugeRequiredModsDependencyPatch
     {
@@ -53,8 +51,7 @@ namespace PlanetGauge
                 }
             }
 
-            // Re-enter the original check with PlanetGauge removed. This lets other
-            // dependency patches and the game's own behavior process the remaining IDs.
+            // PG를 뺀 목록으로 원본을 다시 호출해 나머지 모드는 정상 검사
             __result = RDEditorUtils.CheckModsDependency(remainingMods.ToArray());
             return false;
         }

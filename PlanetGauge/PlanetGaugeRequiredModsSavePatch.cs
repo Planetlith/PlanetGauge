@@ -5,9 +5,7 @@ using HarmonyLib;
 
 namespace PlanetGauge
 {
-    /// <summary>
-    /// Marks custom levels that contain PlanetGauge events as requiring the mod.
-    /// </summary>
+    /// PG 이벤트가 있는 레벨을 저장할 때 requiredMods에 추가
     [HarmonyPatch(typeof(scnEditor), nameof(scnEditor.SaveLevel))]
     internal static class PlanetGaugeRequiredModsSavePatch
     {
@@ -35,7 +33,7 @@ namespace PlanetGauge
                     return;
                 }
 
-                // The game decodes the root requiredMods key into LevelData.levelSettings.data.
+                // 게임은 최상위 requiredMods를 LevelData.levelSettings.data로 읽음
                 ADOFAI.LevelEvent settings = editor.levelData.levelSettings;
                 if (settings == null)
                 {
@@ -46,8 +44,7 @@ namespace PlanetGauge
                     return;
                 }
 
-                // Use LevelEvent.Get because GetData() does not expose this global
-                // requirement key in the same way the game checks and serializes it.
+                // GetData()로는 이 키가 보이지 않아 LevelEvent.Get 사용
                 object existing = settings.Get<object>(RequiredModsKey, null);
                 settings[RequiredModsKey] = AddMod(existing);
             }
@@ -125,7 +122,7 @@ namespace PlanetGauge
                 mods.Add(PlanetGaugeModId);
             }
 
-            // ADOFAI checks this setting as an object array when it opens a level.
+            // 게임이 레벨을 열 때 object 배열로 검사함
             return mods.ToArray();
         }
     }

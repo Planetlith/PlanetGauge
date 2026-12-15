@@ -28,8 +28,7 @@ namespace PlanetGauge
                 gaugeType = PlanetGaugeSkinGaugeType.Horizontal;
             }
 
-            // ApplyEvent/Decode는 실제 타일 이벤트보다 먼저 실행된다. 이 시점에 대상 텍스처의
-            // 알파 범위를 준비해 기능 가동 T 순간에 전체 픽셀 스캔이 몰리지 않게 한다.
+            // 실행 순간 멈추지 않도록 알파 범위를 미리 준비
             PlanetGaugeDecorationSkinRuntime.QueuePreparation(targetTag);
         }
 

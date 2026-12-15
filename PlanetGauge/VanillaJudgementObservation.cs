@@ -2,8 +2,7 @@ using System;
 
 namespace PlanetGauge
 {
-    // AddHit는 결과 통계에도 쓰이므로 수동 SwitchChosen 호출 안에서만 관찰한다.
-    // 실패 피해의 유일한 소유자는 Die다. 복구/통계의 실패 기록은 다시 차감하지 않는다.
+    // AddHit는 통계에도 쓰이므로 수동 SwitchChosen 안에서만 관찰 / 실패 피해는 Die에서만 처리
     internal static class VanillaJudgementObservation
     {
         internal struct Token
