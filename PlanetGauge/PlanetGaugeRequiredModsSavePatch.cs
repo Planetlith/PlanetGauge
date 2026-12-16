@@ -5,7 +5,7 @@ using HarmonyLib;
 
 namespace PlanetGauge
 {
-    /// PG 이벤트가 있는 레벨을 저장할 때 requiredMods에 추가
+    /// 저장 시 requiredMods 갱신 / PG 이벤트가 있으면 추가, 없으면 제거
     [HarmonyPatch(typeof(scnEditor), nameof(scnEditor.SaveLevel))]
     internal static class PlanetGaugeRequiredModsSavePatch
     {
@@ -20,15 +20,14 @@ namespace PlanetGauge
         [HarmonyPrefix]
         private static void SaveLevelPrefix(scnEditor __instance)
         {
-            AddRequirementIfNeeded(__instance);
+            UpdateRequirement(__instance);
         }
 
-        internal static void AddRequirementIfNeeded(scnEditor editor)
+        internal static void UpdateRequirement(scnEditor editor)
         {
             try
             {
-                if (editor == null || editor.levelData == null
-                    || !ContainsPlanetGaugeEvent(editor.levelData))
+                if (editor == null || editor.levelData == null)
                 {
                     return;
                 }
@@ -39,18 +38,29 @@ namespace PlanetGauge
                 {
                     if (Main.Logger != null)
                     {
-                        Main.Logger.Log("requiredMods를 추가하지 못했습니다: 레벨 levelSettings가 없습니다.");
+                        Main.Logger.Log("requiredMods를 갱신하지 못했습니다: 레벨 levelSettings가 없습니다.");
                     }
                     return;
                 }
 
                 // GetData()로는 이 키가 보이지 않아 LevelEvent.Get 사용
                 object existing = settings.Get<object>(RequiredModsKey, null);
-                settings[RequiredModsKey] = AddMod(existing);
+                if (ContainsPlanetGaugeEvent(editor.levelData))
+                {
+                    settings[RequiredModsKey] = AddMod(existing);
+                }
+                else
+                {
+                    object[] remaining;
+                    if (TryRemoveMod(existing, out remaining))
+                    {
+                        settings[RequiredModsKey] = remaining;
+                    }
+                }
             }
             catch (Exception exception)
             {
-                Main.LogException("requiredMods에 PlanetGauge를 추가하지 못했습니다.", exception);
+                Main.LogException("requiredMods의 PlanetGauge 항목을 갱신하지 못했습니다.", exception);
             }
         }
 
@@ -125,6 +135,43 @@ namespace PlanetGauge
             // 게임이 레벨을 열 때 object 배열로 검사함
             return mods.ToArray();
         }
+
+        /// PG 항목이 없으면 false / 다른 모드는 유지
+        private static bool TryRemoveMod(object existing, out object[] remaining)
+        {
+            remaining = null;
+            string existingString = existing as string;
+            IEnumerable values = existingString != null
+                ? new object[] { existingString }
+                : existing as IEnumerable;
+            if (values == null)
+            {
+                return false;
+            }
+
+            List<object> mods = new List<object>();
+            bool removed = false;
+            foreach (object value in values)
+            {
+                if (string.Equals(
+                    Convert.ToString(value),
+                    PlanetGaugeModId,
+                    StringComparison.OrdinalIgnoreCase))
+                {
+                    removed = true;
+                }
+                else
+                {
+                    mods.Add(value);
+                }
+            }
+
+            if (removed)
+            {
+                remaining = mods.ToArray();
+            }
+            return removed;
+        }
     }
 
     [HarmonyPatch(typeof(scnEditor), nameof(scnEditor.SaveLevelAs))]
@@ -138,7 +185,7 @@ namespace PlanetGauge
         [HarmonyPrefix]
         private static void SaveLevelAsPrefix(scnEditor __instance)
         {
-            PlanetGaugeRequiredModsSavePatch.AddRequirementIfNeeded(__instance);
+            PlanetGaugeRequiredModsSavePatch.UpdateRequirement(__instance);
         }
     }
 }

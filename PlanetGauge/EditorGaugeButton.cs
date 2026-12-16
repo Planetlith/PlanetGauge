@@ -1,5 +1,6 @@
 using TMPro;
 using UnityEngine;
+using UnityEngine.EventSystems;
 using UnityEngine.UI;
 
 namespace PlanetGauge
@@ -10,6 +11,9 @@ namespace PlanetGauge
         private const float BarWidth = 72f;
         private const float BarHeight = 14f;
         private const float GapAboveShield = 8f;
+        private const float LabelHeight = 22f;
+        private const float GuideLabelWidth = 120f;
+        private const float GuideTeaseSeconds = 1.5f;
 
         private static readonly Color32 BorderColor = new Color32(8, 8, 8, 255);
         private static readonly Color32 DisabledColor = new Color32(184, 184, 184, 255);
@@ -21,6 +25,7 @@ namespace PlanetGauge
         private static readonly Color32 XPlanetGaugeMiddleColor = new Color32(217, 43, 43, 255);
         private static readonly Color32 XPlanetGaugeHighColor = new Color32(255, 107, 107, 255);
         private static readonly Color32 SightreadColor = new Color32(69, 214, 107, 255);
+        private static readonly Color32 GuideColor = new Color32(255, 255, 255, 255);
 
         private static scnEditor owner;
         private static GameObject buttonObject;
@@ -29,6 +34,8 @@ namespace PlanetGauge
         private static RectTransform buttonRect; 
         private static RectTransform shieldRect;
         private static TextMeshProUGUI sightreadText;
+        private static bool guideTeased;
+        private static float guideTeaseEndTime;
         private static readonly Vector3[] ShieldWorldCorners = new Vector3[4];
 
         internal static void Ensure(scnEditor editor)
@@ -81,20 +88,27 @@ namespace PlanetGauge
             gaugeGraphic = buttonObject.GetComponent<GaugeBarGraphic>();
             button.targetGraphic = gaugeGraphic;
             GameObject sightreadObject = new GameObject(
-                "SightreadLabel", typeof(RectTransform), typeof(CanvasRenderer), typeof(TextMeshProUGUI));
+                "SightreadLabel", typeof(RectTransform), typeof(CanvasRenderer), typeof(TextMeshProUGUI), typeof(Button));
             sightreadObject.transform.SetParent(buttonObject.transform, false);
             RectTransform sightreadRect = sightreadObject.GetComponent<RectTransform>();
             sightreadRect.anchorMin = new Vector2(0.5f, 0.5f);
             sightreadRect.anchorMax = new Vector2(0.5f, 0.5f);
             sightreadRect.pivot = new Vector2(0.5f, 0f);
             sightreadRect.anchoredPosition = new Vector2(0f, BarHeight * 0.5f + 3f);
-            sightreadRect.sizeDelta = new Vector2(BarWidth, 22f);
+            sightreadRect.sizeDelta = new Vector2(BarWidth, LabelHeight);
             sightreadText = sightreadObject.GetComponent<TextMeshProUGUI>();
             sightreadText.alignment = TextAlignmentOptions.Center;
+            sightreadText.textWrappingMode = TextWrappingModes.NoWrap;
+            sightreadText.overflowMode = TextOverflowModes.Overflow;
             sightreadText.fontSize = 16f;
             sightreadText.fontStyle = FontStyles.Bold;
             sightreadText.color = SightreadColor;
+            sightreadText.richText = false;
             sightreadText.raycastTarget = false;
+            Button labelButton = sightreadObject.GetComponent<Button>();
+            labelButton.onClick.AddListener(OnGuideLabelClicked);
+            labelButton.transition = Selectable.Transition.None;
+            labelButton.navigation = navigation;
             GaugeHudFontManager.ApplyFont(sightreadText);
             Sync();
         }
@@ -142,16 +156,40 @@ namespace PlanetGauge
                 2f);
             gaugeGraphic.SetBlindfoldOpacity(blindfoldAlpha);
             gaugeGraphic.SetState(Main.EditorGaugeEnabled, normalizedValue);
-            if (sightreadText != null)
+            SyncLabel();
+        }
+
+        private static void SyncLabel()
+        {
+            if (sightreadText == null)
             {
-                int mode = Main.SightreadMode;
-                GaugeHudFontManager.ApplyFont(sightreadText);
-                sightreadText.enabled = mode != 0;
-                if (mode != 0)
-                {
-                    string label = "SR-" + mode;
-                    if (sightreadText.text != label) sightreadText.text = label;
-                }
+                return;
+            }
+
+            int mode = Main.SightreadMode;
+            bool showGuide = mode == 0
+                && Main.Settings != null
+                && Main.Settings.IsEditorGuidePending;
+            GaugeHudFontManager.ApplyFont(sightreadText);
+            sightreadText.enabled = mode != 0 || showGuide;
+            // 안내 중에만 글자 클릭 허용
+            sightreadText.raycastTarget = showGuide;
+            if (!sightreadText.enabled)
+            {
+                return;
+            }
+
+            string label = !showGuide
+                ? "SR-" + mode
+                : IsGuideTeasing
+                    ? LocalizedStrings.EditorGuideNotHere
+                    : LocalizedStrings.EditorGuideClickMe;
+            if (sightreadText.text != label)
+            {
+                sightreadText.text = label;
+                sightreadText.color = showGuide ? GuideColor : SightreadColor;
+                sightreadText.rectTransform.sizeDelta =
+                    new Vector2(showGuide ? GuideLabelWidth : BarWidth, LabelHeight);
             }
         }
 
@@ -170,12 +208,46 @@ namespace PlanetGauge
             buttonRect = null;
             shieldRect = null;
             sightreadText = null;
+            guideTeased = false;
+        }
+
+        private static bool IsGuideTeasing
+        {
+            get { return guideTeased && Time.unscaledTime < guideTeaseEndTime; }
+        }
+
+        /// 이스터에그 / 첫 글자 클릭은 1.5초간 장난, 이후엔 바 클릭과 동일
+        private static void OnGuideLabelClicked()
+        {
+            // 선택된 채로 남아 스페이스·엔터에 다시 눌리는 것 방지
+            if (EventSystem.current != null)
+            {
+                EventSystem.current.SetSelectedGameObject(null);
+            }
+
+            if (button == null || !button.interactable
+                || sightreadText == null || !sightreadText.raycastTarget
+                || IsGuideTeasing)
+            {
+                return;
+            }
+
+            if (guideTeased)
+            {
+                Toggle();
+                return;
+            }
+
+            guideTeased = true;
+            guideTeaseEndTime = Time.unscaledTime + GuideTeaseSeconds;
+            SyncLabel();
         }
 
         private static void Toggle()
         {
             bool enabled = !Main.EditorGaugeEnabled;
             Main.SetEditorGaugeEnabled(enabled);
+            Main.CompleteEditorGuide();
             Sync();
 
             if (owner != null)

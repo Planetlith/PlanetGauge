@@ -227,8 +227,27 @@ namespace PlanetGauge
         {
             if (mode < 0 || mode > 3 || SightreadMode == mode || sightreadGameplayLocked) return;
             SightreadMode = mode;
-            if (mode != 0) LastSightreadMode = mode;
+            if (mode != 0)
+            {
+                LastSightreadMode = mode;
+                // SR을 쓰면 사용법을 아는 것으로 간주
+                CompleteEditorGuide();
+            }
             GaugeRuntime.NotifySightreadChanged();
+        }
+
+        internal static void CompleteEditorGuide()
+        {
+            if (Settings == null || !Settings.IsEditorGuidePending) return;
+            Settings.MarkEditorGuideCompleted();
+            try
+            {
+                if (currentModEntry != null) Settings.Save(currentModEntry);
+            }
+            catch (Exception exception)
+            {
+                LogException("첫 사용 안내 완료 상태를 저장하지 못했습니다.", exception);
+            }
         }
 
         internal static void ToggleXPlanetGaugeMode()

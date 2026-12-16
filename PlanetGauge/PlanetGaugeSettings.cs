@@ -11,6 +11,7 @@ namespace PlanetGauge
     {
         private const float FrameOffsetLimit = 4096f;
         private const int CurrentHudTextDefaultsVersion = 2;
+        private const int CurrentEditorGuideVersion = 1;
         private const float DefaultMainGaugeWidthPercent = 55f;
         private const float DefaultMainGaugeValueSizePercent = 120f;
         private const float DefaultAttributeTextSizePercent = 300f;
@@ -92,6 +93,7 @@ namespace PlanetGauge
         public float DeltaRateTokenSizePercent = DefaultDeltaRateTokenSizePercent;
         public bool AlwaysShowDeltaRateToken;
         public int HudTextDefaultsVersion;
+        public int EditorGuideVersion;
         public KeyCode DebugKey1 = KeyCode.LeftShift; // 구 설정 파일 호환용 / 현재는 SightreadKey1·2 사용
         public KeyCode DebugKey2 = KeyCode.F3;
         public KeyCode SightreadKey1 = KeyCode.LeftShift;
@@ -783,6 +785,16 @@ namespace PlanetGauge
                 0f,
                 -FrameOffsetLimit,
                 FrameOffsetLimit);
+        }
+
+        internal bool IsEditorGuidePending
+        {
+            get { return EditorGuideVersion < CurrentEditorGuideVersion; }
+        }
+
+        internal void MarkEditorGuideCompleted()
+        {
+            EditorGuideVersion = CurrentEditorGuideVersion;
         }
 
         private void MigrateHudTextDefaultsIfNeeded()

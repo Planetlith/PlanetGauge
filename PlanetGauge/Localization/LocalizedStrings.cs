@@ -223,6 +223,8 @@ namespace PlanetGauge
         internal static string GaugeFrozen { get { return IsAttributeDisplayKorean ? KoreanStrings.GaugeFrozen : EnglishStrings.GaugeFrozen; } }
         internal static string GaugeEnabled { get { return IsKorean ? KoreanStrings.GaugeEnabled : EnglishStrings.GaugeEnabled; } }
         internal static string GaugeDisabled { get { return IsKorean ? KoreanStrings.GaugeDisabled : EnglishStrings.GaugeDisabled; } }
+        internal static string EditorGuideClickMe { get { return IsKorean ? KoreanStrings.EditorGuideClickMe : EnglishStrings.EditorGuideClickMe; } }
+        internal static string EditorGuideNotHere { get { return IsKorean ? KoreanStrings.EditorGuideNotHere : EnglishStrings.EditorGuideNotHere; } }
         internal static string SupportedGaugeImages { get { return IsKorean ? KoreanStrings.SupportedGaugeImages : EnglishStrings.SupportedGaugeImages; } }
         internal static string FileSelectionFailed { get { return IsKorean ? KoreanStrings.FileSelectionFailed : EnglishStrings.FileSelectionFailed; } }
         internal static string SelectHealthImageFirst { get { return IsKorean ? KoreanStrings.SelectHealthImageFirst : EnglishStrings.SelectHealthImageFirst; } }

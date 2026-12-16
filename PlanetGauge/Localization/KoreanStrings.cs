@@ -153,6 +153,8 @@
         internal const string XPlanetGaugeActive = "X-PlanetGauge";
         internal const string GaugeEnabled = "PlanetGauge 켜짐";
         internal const string GaugeDisabled = "PlanetGauge 꺼짐";
+        internal const string EditorGuideClickMe = "V Click Me! V";
+        internal const string EditorGuideNotHere = "not here :<";
         internal const string SupportedGaugeImages = "PNG, JPG, JPEG, GIF 이미지";
         internal const string FileSelectionFailed = "파일 선택 실패: {0}";
         internal const string SelectHealthImageFirst = "체력바 이미지를 선택하세요.";

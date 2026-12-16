@@ -155,6 +155,8 @@
 
         internal const string GaugeEnabled = "PlanetGauge enabled";
         internal const string GaugeDisabled = "PlanetGauge disabled";
+        internal const string EditorGuideClickMe = "V Click Me! V";
+        internal const string EditorGuideNotHere = "not here :<";
         internal const string SupportedGaugeImages = "PNG, JPG, JPEG, or GIF image";
         internal const string FileSelectionFailed = "File selection failed: {0}";
         internal const string SelectHealthImageFirst = "Select a health image first.";
