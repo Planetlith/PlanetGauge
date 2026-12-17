@@ -92,6 +92,7 @@ namespace PlanetGauge
         private bool lastValueColorIndependent;
         private int lastStyleRevision = -1;
         private bool lastXPlanetGaugeActive;
+        private bool lastFailureProtection;
         private bool lastAlwaysShowDeltaRateToken;
         private int lastLocalizationRevision = -1;
         private bool hasLastStyle;
@@ -411,6 +412,7 @@ namespace PlanetGauge
             Color32 userValueColor = settings.GetMainGaugeValueColor();
             bool styleChanged = !hasLastStyle
                 || lastXPlanetGaugeActive != GaugeRuntime.IsXPlanetGaugeActive
+                || lastFailureProtection != eventSettings.FailureProtection
                 || lastAlwaysShowDeltaRateToken != settings.AlwaysShowDeltaRateToken
                 || !lastUserGaugeColor.Equals(userGaugeColor)
                 || !lastUserValueColor.Equals(userValueColor)
@@ -424,6 +426,7 @@ namespace PlanetGauge
                 lastValueColorIndependent = settings.MainGaugeValueColorIndependent;
                 lastStyleRevision = GaugeRuntime.StyleRevision;
                 lastXPlanetGaugeActive = GaugeRuntime.IsXPlanetGaugeActive;
+                lastFailureProtection = eventSettings.FailureProtection;
                 lastAlwaysShowDeltaRateToken = settings.AlwaysShowDeltaRateToken;
                 lastLocalizationRevision = LocalizedStrings.Revision;
                 hasLastStyle = true;

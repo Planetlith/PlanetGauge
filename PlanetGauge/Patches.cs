@@ -203,7 +203,7 @@ namespace PlanetGauge
             __state.Player = __instance.player;
             __state.Observation = VanillaJudgementObservation.Begin(__instance.player.marginTracker);
             if (!controller.noFail
-                && GaugeRuntime.EventSettings.FailureProtection
+                && GaugeRuntime.IsFailureProtectionActive
                 && GaugeRuntime.Current > 0f)
             {
                 // 원본은 무적모드 분기를 타게 하고, PG 차감은 실제 noFail 복원 후 처리

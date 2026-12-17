@@ -12,6 +12,7 @@ namespace PlanetGauge
         private GaugeDebugHud debugHud;
         private bool debugShortcutWasHeld;
         private bool xShortcutWasHeld;
+        private bool noFailShortcutWasHeld;
         private readonly bool[] sightreadShortcutWasHeld = new bool[3];
 
         internal static void Create()
@@ -112,6 +113,11 @@ namespace PlanetGauge
             if (xShortcutIsHeld && !xShortcutWasHeld && canToggleMode)
                 Main.ToggleXPlanetGaugeMode();
             xShortcutWasHeld = xShortcutIsHeld;
+
+            bool noFailShortcutIsHeld = modifiersHeld && GetDebugKey(Main.Settings.NoFailDisableKey);
+            if (noFailShortcutIsHeld && !noFailShortcutWasHeld && canToggleMode)
+                Main.ToggleNoFailDisableMode();
+            noFailShortcutWasHeld = noFailShortcutIsHeld;
 
             debugHud.Update();
         }

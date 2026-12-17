@@ -240,27 +240,39 @@ namespace PlanetGauge
         {
             if (Settings == null || !Settings.IsEditorGuidePending) return;
             Settings.MarkEditorGuideCompleted();
-            try
-            {
-                if (currentModEntry != null) Settings.Save(currentModEntry);
-            }
-            catch (Exception exception)
-            {
-                LogException("첫 사용 안내 완료 상태를 저장하지 못했습니다.", exception);
-            }
+            TrySaveSettings("첫 사용 안내 완료 상태를 저장하지 못했습니다.");
         }
 
         internal static void ToggleXPlanetGaugeMode()
         {
             if (sightreadGameplayLocked || Settings == null) return;
             Settings.XPlanetGaugeMode = !Settings.XPlanetGaugeMode;
+            TrySaveSettings("X-PlanetGauge 단축키 설정 저장에 실패했습니다.");
+        }
+
+        internal static void ToggleNoFailDisableMode()
+        {
+            if (Settings != null) SetNoFailDisableMode(!Settings.NoFailDisableMode);
+        }
+
+        internal static void SetNoFailDisableMode(bool enabled)
+        {
+            if (sightreadGameplayLocked || Settings == null || Settings.NoFailDisableMode == enabled) return;
+            Settings.NoFailDisableMode = enabled;
+            // SR과 마찬가지로 사용법을 아는 것으로 간주
+            if (enabled) Settings.MarkEditorGuideCompleted();
+            TrySaveSettings("No-Fail 해제 설정 저장에 실패했습니다.");
+        }
+
+        private static void TrySaveSettings(string failureMessage)
+        {
             try
             {
                 if (currentModEntry != null) Settings.Save(currentModEntry);
             }
             catch (Exception exception)
             {
-                LogException("X-PlanetGauge 단축키 설정 저장에 실패했습니다.", exception);
+                LogException(failureMessage, exception);
             }
         }
 
@@ -385,7 +397,7 @@ namespace PlanetGauge
             {
                 __state = default(RecoveryState);
 
-                if (!GaugeRuntime.EventSettings.FailureProtection
+                if (!GaugeRuntime.IsFailureProtectionActive
                     || GaugeRuntime.Current <= 0f
                     || GaugeRuntime.IsAutoPlay(__instance)
                     || !GaugeRuntime.ShouldHandle(__instance))

@@ -191,6 +191,12 @@ namespace PlanetGauge
         internal static string EditXPlanetGaugeKey { get { return IsKorean ? KoreanStrings.EditXPlanetGaugeKey : EnglishStrings.EditXPlanetGaugeKey; } }
         internal static string XPlanetGaugeSetKey { get { return IsKorean ? KoreanStrings.XPlanetGaugeSetKey : EnglishStrings.XPlanetGaugeSetKey; } }
         internal static string XPlanetGaugePressKey { get { return IsKorean ? KoreanStrings.XPlanetGaugePressKey : EnglishStrings.XPlanetGaugePressKey; } }
+        internal static string NoFailDisableMode { get { return IsKorean ? KoreanStrings.NoFailDisableMode : EnglishStrings.NoFailDisableMode; } }
+        internal static string NoFailDisableModeDescription { get { return IsKorean ? KoreanStrings.NoFailDisableModeDescription : EnglishStrings.NoFailDisableModeDescription; } }
+        internal static string NoFailDisableShortcut { get { return IsKorean ? KoreanStrings.NoFailDisableShortcut : EnglishStrings.NoFailDisableShortcut; } }
+        internal static string EditNoFailDisableKey { get { return IsKorean ? KoreanStrings.EditNoFailDisableKey : EnglishStrings.EditNoFailDisableKey; } }
+        internal static string NoFailDisableSetKey { get { return IsKorean ? KoreanStrings.NoFailDisableSetKey : EnglishStrings.NoFailDisableSetKey; } }
+        internal static string NoFailDisablePressKey { get { return IsKorean ? KoreanStrings.NoFailDisablePressKey : EnglishStrings.NoFailDisablePressKey; } }
         internal static string XPlanetGaugeActive { get { return IsAttributeDisplayKorean ? KoreanStrings.XPlanetGaugeActive : EnglishStrings.XPlanetGaugeActive; } }
         internal static string MainGaugeColor { get { return IsKorean ? KoreanStrings.MainGaugeColor : EnglishStrings.MainGaugeColor; } }
         internal static string ResetColor { get { return IsKorean ? KoreanStrings.ResetColor : EnglishStrings.ResetColor; } }

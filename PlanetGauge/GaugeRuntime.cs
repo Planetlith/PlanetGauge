@@ -40,16 +40,21 @@ namespace PlanetGauge
             {
                 PlanetGaugeEventSettings current = EventSettings;
                 int mode = Main.SightreadMode;
-                if (mode == 0) return current;
+                bool failureProtection = IsFailureProtectionActive;
+                if (mode == 0 && failureProtection == current.FailureProtection) return current;
                 return new PlanetGaugeEventSettings(
                     current.RecoveryBlocked,
-                    new PlanetGaugeRateChannel(true, mode == 3 ? 300f : 200f, PlanetGaugeRateSource.Increase),
-                    mode >= 2
+                    mode == 0
+                        ? current.RecoveryRate
+                        : new PlanetGaugeRateChannel(true, mode == 3 ? 300f : 200f, PlanetGaugeRateSource.Increase),
+                    mode == 0
+                        ? current.DamageRate
+                        : mode >= 2
                         ? new PlanetGaugeRateChannel(true, 50f, PlanetGaugeRateSource.Decrease)
                         : PlanetGaugeRateChannel.Disabled,
                     current.ConfiguredIncreasePercent, current.ConfiguredDecreasePercent,
                     current.ConfiguredBothPercent, current.BlindfoldEnabled,
-                    current.FailureProtection, current.RecoveryCapEnabled,
+                    failureProtection, current.RecoveryCapEnabled,
                     current.RecoveryCapPercent, current.XPlanetGaugeEnabled,
                     current.CustomDeltasEnabled, current.CustomDeltas);
             }
@@ -65,6 +70,15 @@ namespace PlanetGauge
             {
                 return (Main.Settings != null && Main.Settings.XPlanetGaugeMode)
                     || EventSettings.XPlanetGaugeEnabled;
+            }
+        }
+        /// 모드 설정의 No-Fail 해제가 이벤트보다 우선
+        internal static bool IsFailureProtectionActive
+        {
+            get
+            {
+                return EventSettings.FailureProtection
+                    && (Main.Settings == null || !Main.Settings.NoFailDisableMode);
             }
         }
         internal static bool IsBlindfolded
@@ -365,7 +379,7 @@ namespace PlanetGauge
 
             scrController controller = scrController.instance;
             if (IsFailureJudgement(judgement)
-                && !EventSettings.FailureProtection
+                && !IsFailureProtectionActive
                 && controller != null
                 && Main.IsActualNoFail(controller))
             {
@@ -373,7 +387,7 @@ namespace PlanetGauge
                 return false;
             }
 
-            if (IsFailureJudgement(judgement) && !EventSettings.FailureProtection
+            if (IsFailureJudgement(judgement) && !IsFailureProtectionActive
                 && (controller == null || !Main.IsActualNoFail(controller)))
             {
                 RevealBlindfold();

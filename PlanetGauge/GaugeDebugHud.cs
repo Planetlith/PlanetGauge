@@ -130,7 +130,7 @@ namespace PlanetGauge
                 GaugeRuntime.IsBlindfoldRevealed));
             builder.AppendLine(LocalizedStrings.Format(
                 LocalizedStrings.DebugFailureProtectionLine,
-                settings.FailureProtection));
+                GaugeRuntime.IsFailureProtectionActive));
             builder.AppendLine(LocalizedStrings.Format(
                 LocalizedStrings.DebugRecoveryCapLine,
                 settings.RecoveryCapEnabled,
@@ -230,7 +230,7 @@ namespace PlanetGauge
             if (settings.RecoveryRate.Enabled) AppendActive(builder, LocalizedStrings.DebugActiveRecoveryRate);
             if (settings.DamageRate.Enabled) AppendActive(builder, LocalizedStrings.DebugActiveDamageRate);
             if (settings.BlindfoldEnabled) AppendActive(builder, LocalizedStrings.DebugActiveBlindfold);
-            if (!settings.FailureProtection) AppendActive(builder, LocalizedStrings.DebugActiveNoFailDisabled);
+            if (!GaugeRuntime.IsFailureProtectionActive) AppendActive(builder, LocalizedStrings.DebugActiveNoFailDisabled);
             if (settings.RecoveryCapEnabled) AppendActive(builder, LocalizedStrings.DebugActiveRecoveryCap);
             if (GaugeHudVisibilityTransitions.GaugeBarHidden
                 || GaugeHudVisibilityTransitions.GaugeValueHidden

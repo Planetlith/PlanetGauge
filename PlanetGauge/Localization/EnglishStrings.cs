@@ -121,6 +121,12 @@
         internal const string EditXPlanetGaugeKey = "Edit X-PlanetGauge key";
         internal const string XPlanetGaugeSetKey = "X key: {0}";
         internal const string XPlanetGaugePressKey = "Press X-PlanetGauge key (Escape to cancel)";
+        internal const string NoFailDisableMode = "No-Fail Disable mode";
+        internal const string NoFailDisableModeDescription = "A single miss or overload is fatal, regardless of health.\nWhen enabled in mod settings, it ignores the event setting.";
+        internal const string NoFailDisableShortcut = "No-Fail Disable shortcut: {0} + {1} + {2}";
+        internal const string EditNoFailDisableKey = "Edit No-Fail Disable key";
+        internal const string NoFailDisableSetKey = "NF key: {0}";
+        internal const string NoFailDisablePressKey = "Press No-Fail Disable key (Escape to cancel)";
         internal const string MainGaugeColor = "Main gauge color (RGB)";
         internal const string ResetColor = "Reset color (#FFFFFF)";
         internal const string GaugeValueColor = "Gauge value text color (RGB)";

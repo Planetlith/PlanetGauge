@@ -62,6 +62,9 @@ namespace PlanetGauge
         private bool xKeySettingsExpanded;
         private bool xKeyCaptureActive;
         private string xKeyCaptureMessage;
+        private bool noFailKeySettingsExpanded;
+        private bool noFailKeyCaptureActive;
+        private string noFailKeyCaptureMessage;
         private GUIStyle categoryHeadingStyle;
         private GUISkin categoryHeadingSkin;
         private GUIStyle plainLabelStyle;
@@ -102,6 +105,7 @@ namespace PlanetGauge
         public KeyCode SightreadKey4 = KeyCode.Alpha2;
         public KeyCode SightreadKey5 = KeyCode.Alpha3;
         public KeyCode XPlanetGaugeKey = KeyCode.X;
+        public KeyCode NoFailDisableKey = KeyCode.N;
 
         public int MainGaugeColorR = 255;
         public int MainGaugeColorG = 255;
@@ -115,16 +119,16 @@ namespace PlanetGauge
         public bool DisableResultsHudTransparency;
         public float CustomFontScalePercent = GaugeHudFontManager.DefaultCustomFontScalePercent;
         public PlanetGaugeFontMode FontMode = PlanetGaugeFontMode.Default;
-        public bool CustomFontSettingsVisible = true;
+        public bool CustomFontSettingsVisible;
         public string CustomFontFilePath = string.Empty;
 
         public bool CustomGaugeSkinEnabled;
         public bool DisableCustomSkinResultsTransparency;
-        public bool MapSettingsTransferVisible = true;
-        public bool CustomSkinSettingsVisible = true;
-        public bool GaugePositionSettingsVisible = true;
-        public bool AdvancedSettingsVisible = true;
-        public bool ColorSettingsVisible = true;
+        public bool MapSettingsTransferVisible;
+        public bool CustomSkinSettingsVisible;
+        public bool GaugePositionSettingsVisible;
+        public bool AdvancedSettingsVisible;
+        public bool ColorSettingsVisible;
         public string HealthSkinImagePath = string.Empty;
         public string FrameSkinImagePath = string.Empty;
         public GaugeSkinFillDirection SkinFillDirection = GaugeSkinFillDirection.Horizontal;
@@ -134,7 +138,8 @@ namespace PlanetGauge
         public bool LanguageInitialized;
         public bool TranslateAttributeDisplayToKorean;
         public bool XPlanetGaugeMode;
-        internal bool IsCapturingShortcut { get { return debugKeyCaptureSlot != 0 || sightreadKeyCaptureSlot != 0 || xKeyCaptureActive; } }
+        public bool NoFailDisableMode;
+        internal bool IsCapturingShortcut { get { return debugKeyCaptureSlot != 0 || sightreadKeyCaptureSlot != 0 || xKeyCaptureActive || noFailKeyCaptureActive; } }
 
         public override void Save(UnityModManager.ModEntry modEntry)
         {
@@ -187,6 +192,7 @@ namespace PlanetGauge
                 debugKeyCaptureSlot = 0;
                 sightreadKeyCaptureSlot = 0;
                 xKeyCaptureActive = false;
+                noFailKeyCaptureActive = false;
             }
 
             GUILayout.Space(10f);
@@ -208,6 +214,7 @@ namespace PlanetGauge
             GUI.enabled = previousGuiEnabled && !selectionLocked;
             GUILayout.Label(GetXPlanetGaugeShortcutLabel());
             GUILayout.Label(GetSightreadShortcutLabel());
+            GUILayout.Label(GetNoFailDisableShortcutLabel());
             GUILayout.Space(10f);
 
             XPlanetGaugeMode = GUILayout.Toggle(
@@ -217,7 +224,23 @@ namespace PlanetGauge
 
             if (XPlanetGaugeMode)
                 GUILayout.Label(LocalizedStrings.XPlanetGaugeModeRequirement);
+            DrawNoFailDisableSettings();
             DrawSightreadSettings();
+        }
+
+        private void DrawNoFailDisableSettings()
+        {
+            GUILayout.Space(8f);
+            bool selectionLocked = Main.IsSightreadSelectionLocked;
+            bool previousGuiEnabled = GUI.enabled;
+            GUI.enabled = previousGuiEnabled && !selectionLocked;
+            bool requested = GUILayout.Toggle(NoFailDisableMode, LocalizedStrings.NoFailDisableMode);
+            GUI.enabled = previousGuiEnabled;
+            if (requested != NoFailDisableMode)
+                Main.SetNoFailDisableMode(requested);
+
+            if (NoFailDisableMode)
+                GUILayout.Label(LocalizedStrings.NoFailDisableModeDescription);
         }
 
         private void DrawCustomSkinSection()
@@ -630,6 +653,7 @@ namespace PlanetGauge
             DrawDebugShortcut();
             DrawSightreadShortcut();
             DrawXPlanetGaugeShortcut();
+            DrawNoFailDisableShortcut();
             MainGaugeShowDecimalValue = GUILayout.Toggle(
                 MainGaugeShowDecimalValue,
                 LocalizedStrings.ShowDecimalHealth);
@@ -744,6 +768,7 @@ namespace PlanetGauge
             SightreadKey4 = SanitizeKeyCode(SightreadKey4, KeyCode.Alpha2);
             SightreadKey5 = SanitizeKeyCode(SightreadKey5, KeyCode.Alpha3);
             XPlanetGaugeKey = SanitizeKeyCode(XPlanetGaugeKey, KeyCode.X);
+            NoFailDisableKey = SanitizeKeyCode(NoFailDisableKey, KeyCode.N);
             for (int i = 1; i <= 5; i++)
             {
                 for (int j = 1; j < i; j++)
@@ -756,10 +781,7 @@ namespace PlanetGauge
                     }
                 }
             }
-            if (IsSightreadKey(DebugKey2))
-                DebugKey2 = FindAvailableActionKey(KeyCode.F3, XPlanetGaugeKey);
-            if (IsSightreadKey(XPlanetGaugeKey) || XPlanetGaugeKey == DebugKey2)
-                XPlanetGaugeKey = FindAvailableActionKey(KeyCode.X, DebugKey2);
+            ResolveActionKeyConflicts();
             HealthSkinImagePath = HealthSkinImagePath ?? string.Empty;
             FrameSkinImagePath = FrameSkinImagePath ?? string.Empty;
             CustomFontFilePath = CustomFontFilePath ?? string.Empty;
@@ -871,6 +893,8 @@ namespace PlanetGauge
                         sightreadKeyCaptureSlot);
                 if (xKeyCaptureActive)
                     xKeyCaptureMessage = LocalizedStrings.XPlanetGaugePressKey;
+                if (noFailKeyCaptureActive)
+                    noFailKeyCaptureMessage = LocalizedStrings.NoFailDisablePressKey;
                 LocalizedStrings.NotifyLanguageChanged();
             }
 
@@ -1232,6 +1256,13 @@ namespace PlanetGauge
                 FormatSightreadKey(XPlanetGaugeKey));
         }
 
+        private string GetNoFailDisableShortcutLabel()
+        {
+            return LocalizedStrings.Format(LocalizedStrings.NoFailDisableShortcut,
+                FormatSightreadKey(SightreadKey1), FormatSightreadKey(SightreadKey2),
+                FormatSightreadKey(NoFailDisableKey));
+        }
+
         private void DrawCommonShortcut()
         {
             commonKeySettingsExpanded = GUILayout.Toggle(
@@ -1281,13 +1312,14 @@ namespace PlanetGauge
             {
                 sightreadKeyCaptureSlot = 0;
                 xKeyCaptureActive = false;
+                noFailKeyCaptureActive = false;
                 debugKeyCaptureSlot = 2;
                 debugKeyCaptureMessage = LocalizedStrings.DebugPressKey;
             }
             if (GUILayout.Button(LocalizedStrings.ResetShortcut,
                 GUILayout.Width(90f), GUILayout.Height(18f)))
             {
-                DebugKey2 = FindAvailableActionKey(KeyCode.F3, XPlanetGaugeKey);
+                DebugKey2 = FindAvailableActionKey(KeyCode.F3, XPlanetGaugeKey, NoFailDisableKey);
                 debugKeyCaptureSlot = 0;
                 debugKeyCaptureMessage = null;
             }
@@ -1319,7 +1351,7 @@ namespace PlanetGauge
                 return;
             }
 
-            if (IsSightreadKey(pressedKey) || pressedKey == XPlanetGaugeKey)
+            if (IsSightreadKey(pressedKey) || pressedKey == XPlanetGaugeKey || pressedKey == NoFailDisableKey)
             {
                 debugKeyCaptureMessage = LocalizedStrings.ShortcutKeysMustDiffer;
                 currentEvent.Use();
@@ -1399,6 +1431,7 @@ namespace PlanetGauge
         {
             debugKeyCaptureSlot = 0;
             xKeyCaptureActive = false;
+            noFailKeyCaptureActive = false;
             sightreadKeyCaptureSlot = slot;
             sightreadKeyCaptureMessage = LocalizedStrings.Format(
                 slot <= 2 ? LocalizedStrings.CommonPressKey : LocalizedStrings.SightreadPressKey,
@@ -1427,7 +1460,8 @@ namespace PlanetGauge
             for (int i = 1; i <= 5; i++)
             {
                 if ((i != sightreadKeyCaptureSlot && GetSightreadKey(i) == pressedKey)
-                    || pressedKey == DebugKey2 || pressedKey == XPlanetGaugeKey)
+                    || pressedKey == DebugKey2 || pressedKey == XPlanetGaugeKey
+                    || pressedKey == NoFailDisableKey)
                 {
                     sightreadKeyCaptureMessage = LocalizedStrings.ShortcutKeysMustDiffer;
                     currentEvent.Use();
@@ -1441,54 +1475,99 @@ namespace PlanetGauge
 
         private void DrawXPlanetGaugeShortcut()
         {
-            xKeySettingsExpanded = GUILayout.Toggle(
-                xKeySettingsExpanded, LocalizedStrings.EditXPlanetGaugeKey);
-            if (!xKeySettingsExpanded)
+            DrawActionKeyShortcut(
+                ref XPlanetGaugeKey, ref xKeySettingsExpanded,
+                ref xKeyCaptureActive, ref xKeyCaptureMessage,
+                LocalizedStrings.EditXPlanetGaugeKey,
+                LocalizedStrings.XPlanetGaugeSetKey,
+                LocalizedStrings.XPlanetGaugePressKey,
+                KeyCode.X, DebugKey2, NoFailDisableKey);
+        }
+
+        private void DrawNoFailDisableShortcut()
+        {
+            DrawActionKeyShortcut(
+                ref NoFailDisableKey, ref noFailKeySettingsExpanded,
+                ref noFailKeyCaptureActive, ref noFailKeyCaptureMessage,
+                LocalizedStrings.EditNoFailDisableKey,
+                LocalizedStrings.NoFailDisableSetKey,
+                LocalizedStrings.NoFailDisablePressKey,
+                KeyCode.N, DebugKey2, XPlanetGaugeKey);
+        }
+
+        private void DrawActionKeyShortcut(
+            ref KeyCode key,
+            ref bool expanded,
+            ref bool captureActive,
+            ref string captureMessage,
+            string editLabel,
+            string setKeyLabel,
+            string pressKeyLabel,
+            KeyCode defaultKey,
+            params KeyCode[] otherActionKeys)
+        {
+            expanded = GUILayout.Toggle(expanded, editLabel);
+            if (!expanded)
             {
-                xKeyCaptureActive = false;
-                xKeyCaptureMessage = null;
+                captureActive = false;
+                captureMessage = null;
                 return;
             }
             GUILayout.BeginHorizontal();
-            if (GUILayout.Button(LocalizedStrings.Format(LocalizedStrings.XPlanetGaugeSetKey,
-                FormatSightreadKey(XPlanetGaugeKey)), GUILayout.Width(100f), GUILayout.Height(18f)))
+            if (GUILayout.Button(LocalizedStrings.Format(setKeyLabel,
+                FormatSightreadKey(key)), GUILayout.Width(100f), GUILayout.Height(18f)))
             {
                 debugKeyCaptureSlot = 0;
                 sightreadKeyCaptureSlot = 0;
-                xKeyCaptureActive = true;
-                xKeyCaptureMessage = LocalizedStrings.XPlanetGaugePressKey;
+                xKeyCaptureActive = false;
+                noFailKeyCaptureActive = false;
+                captureActive = true;
+                captureMessage = pressKeyLabel;
             }
             if (GUILayout.Button(LocalizedStrings.ResetShortcut,
                 GUILayout.Width(90f), GUILayout.Height(18f)))
             {
-                XPlanetGaugeKey = FindAvailableActionKey(KeyCode.X, DebugKey2);
-                xKeyCaptureActive = false;
-                xKeyCaptureMessage = null;
+                key = FindAvailableActionKey(defaultKey, otherActionKeys);
+                captureActive = false;
+                captureMessage = null;
             }
             GUILayout.EndHorizontal();
-            if (!xKeyCaptureActive) return;
-            GUILayout.Label(xKeyCaptureMessage);
+            if (!captureActive) return;
+            GUILayout.Label(captureMessage);
             Event currentEvent = Event.current;
             if (currentEvent == null || currentEvent.type != EventType.KeyDown) return;
             KeyCode pressedKey = currentEvent.keyCode;
             if (pressedKey == KeyCode.Escape)
             {
-                xKeyCaptureActive = false;
-                xKeyCaptureMessage = null;
+                captureActive = false;
+                captureMessage = null;
                 currentEvent.Use();
                 return;
             }
             if (pressedKey == KeyCode.None) return;
-            if (IsSightreadKey(pressedKey) || pressedKey == DebugKey2)
+            if (IsSightreadKey(pressedKey) || Array.IndexOf(otherActionKeys, pressedKey) >= 0)
             {
-                xKeyCaptureMessage = LocalizedStrings.ShortcutKeysMustDiffer;
+                captureMessage = LocalizedStrings.ShortcutKeysMustDiffer;
                 currentEvent.Use();
                 return;
             }
-            XPlanetGaugeKey = pressedKey;
-            xKeyCaptureActive = false;
-            xKeyCaptureMessage = null;
+            key = pressedKey;
+            captureActive = false;
+            captureMessage = null;
             currentEvent.Use();
+        }
+
+        /// 겹치면 디버그 > X > No-Fail 순으로 기존 키 유지
+        private void ResolveActionKeyConflicts()
+        {
+            if (IsSightreadKey(DebugKey2))
+                DebugKey2 = FindAvailableActionKey(KeyCode.F3, XPlanetGaugeKey, NoFailDisableKey);
+            if (IsSightreadKey(XPlanetGaugeKey) || XPlanetGaugeKey == DebugKey2)
+                XPlanetGaugeKey = FindAvailableActionKey(KeyCode.X, DebugKey2, NoFailDisableKey);
+            if (IsSightreadKey(NoFailDisableKey)
+                || NoFailDisableKey == DebugKey2
+                || NoFailDisableKey == XPlanetGaugeKey)
+                NoFailDisableKey = FindAvailableActionKey(KeyCode.N, DebugKey2, XPlanetGaugeKey);
         }
 
         private bool IsSightreadKey(KeyCode key)
@@ -1500,14 +1579,14 @@ namespace PlanetGauge
             return false;
         }
 
-        private KeyCode FindAvailableActionKey(KeyCode preferred, KeyCode otherActionKey)
+        private KeyCode FindAvailableActionKey(KeyCode preferred, params KeyCode[] otherActionKeys)
         {
-            if (!IsSightreadKey(preferred) && preferred != otherActionKey)
+            if (!IsSightreadKey(preferred) && Array.IndexOf(otherActionKeys, preferred) < 0)
                 return preferred;
             for (int candidate = (int)KeyCode.F1; candidate <= (int)KeyCode.F12; candidate++)
             {
                 KeyCode key = (KeyCode)candidate;
-                if (!IsSightreadKey(key) && key != otherActionKey) return key;
+                if (!IsSightreadKey(key) && Array.IndexOf(otherActionKeys, key) < 0) return key;
             }
             return preferred;
         }
@@ -1564,10 +1643,7 @@ namespace PlanetGauge
                     SetSightreadKey(slot, FindAvailableSightreadKey(
                         SightreadDefaultActionKeys[slot - 3], slot));
             }
-            if (IsSightreadKey(DebugKey2))
-                DebugKey2 = FindAvailableActionKey(KeyCode.F3, XPlanetGaugeKey);
-            if (IsSightreadKey(XPlanetGaugeKey) || XPlanetGaugeKey == DebugKey2)
-                XPlanetGaugeKey = FindAvailableActionKey(KeyCode.X, DebugKey2);
+            ResolveActionKeyConflicts();
         }
 
         private void ResetSightreadActionKeys()
@@ -1593,7 +1669,8 @@ namespace PlanetGauge
 
         private bool IsAvailableSightreadKey(KeyCode key, int slot)
         {
-            if (key == KeyCode.None || key == DebugKey2 || key == XPlanetGaugeKey)
+            if (key == KeyCode.None || key == DebugKey2 || key == XPlanetGaugeKey
+                || key == NoFailDisableKey)
                 return false;
             for (int i = 1; i <= 5; i++)
             {

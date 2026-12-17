@@ -121,6 +121,12 @@
         internal const string EditXPlanetGaugeKey = "X-PlanetGauge 키설정 수정";
         internal const string XPlanetGaugeSetKey = "X 키: {0}";
         internal const string XPlanetGaugePressKey = "X-PlanetGauge 키 입력 (Esc로 취소)";
+        internal const string NoFailDisableMode = "No-Fail 해제 모드";
+        internal const string NoFailDisableModeDescription = "체력이 남아 있어도 놓침·과부하 한 번에 죽습니다.\n본 설정은 인게임 이벤트를 무시합니다.";
+        internal const string NoFailDisableShortcut = "No-Fail 해제 단축키: {0} + {1} + {2}";
+        internal const string EditNoFailDisableKey = "No-Fail 해제 키설정 수정";
+        internal const string NoFailDisableSetKey = "NF 키: {0}";
+        internal const string NoFailDisablePressKey = "No-Fail 해제 키 입력 (Esc로 취소)";
         internal const string MainGaugeColor = "게이지 색상";
         internal const string ResetColor = "색상 초기화(#FFFFFF)";
         internal const string GaugeValueColor = "게이지 텍스트 색상";

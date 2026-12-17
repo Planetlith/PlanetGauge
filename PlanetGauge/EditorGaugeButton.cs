@@ -12,6 +12,8 @@ namespace PlanetGauge
         private const float BarHeight = 14f;
         private const float GapAboveShield = 8f;
         private const float LabelHeight = 22f;
+        private const float LabelBottom = BarHeight * 0.5f + 3f;
+        private const float LabelLineSpacing = 18f;
         private const float GuideLabelWidth = 120f;
         private const float GuideTeaseSeconds = 1.5f;
 
@@ -25,6 +27,7 @@ namespace PlanetGauge
         private static readonly Color32 XPlanetGaugeMiddleColor = new Color32(217, 43, 43, 255);
         private static readonly Color32 XPlanetGaugeHighColor = new Color32(255, 107, 107, 255);
         private static readonly Color32 SightreadColor = new Color32(69, 214, 107, 255);
+        private static readonly Color32 NoFailDisableColor = new Color32(57, 146, 255, 255);
         private static readonly Color32 GuideColor = new Color32(255, 255, 255, 255);
 
         private static scnEditor owner;
@@ -34,6 +37,7 @@ namespace PlanetGauge
         private static RectTransform buttonRect; 
         private static RectTransform shieldRect;
         private static TextMeshProUGUI sightreadText;
+        private static TextMeshProUGUI noFailText;
         private static bool guideTeased;
         private static float guideTeaseEndTime;
         private static readonly Vector3[] ShieldWorldCorners = new Vector3[4];
@@ -87,30 +91,38 @@ namespace PlanetGauge
 
             gaugeGraphic = buttonObject.GetComponent<GaugeBarGraphic>();
             button.targetGraphic = gaugeGraphic;
-            GameObject sightreadObject = new GameObject(
-                "SightreadLabel", typeof(RectTransform), typeof(CanvasRenderer), typeof(TextMeshProUGUI), typeof(Button));
-            sightreadObject.transform.SetParent(buttonObject.transform, false);
-            RectTransform sightreadRect = sightreadObject.GetComponent<RectTransform>();
-            sightreadRect.anchorMin = new Vector2(0.5f, 0.5f);
-            sightreadRect.anchorMax = new Vector2(0.5f, 0.5f);
-            sightreadRect.pivot = new Vector2(0.5f, 0f);
-            sightreadRect.anchoredPosition = new Vector2(0f, BarHeight * 0.5f + 3f);
-            sightreadRect.sizeDelta = new Vector2(BarWidth, LabelHeight);
-            sightreadText = sightreadObject.GetComponent<TextMeshProUGUI>();
-            sightreadText.alignment = TextAlignmentOptions.Center;
-            sightreadText.textWrappingMode = TextWrappingModes.NoWrap;
-            sightreadText.overflowMode = TextOverflowModes.Overflow;
-            sightreadText.fontSize = 16f;
-            sightreadText.fontStyle = FontStyles.Bold;
-            sightreadText.color = SightreadColor;
-            sightreadText.richText = false;
-            sightreadText.raycastTarget = false;
-            Button labelButton = sightreadObject.GetComponent<Button>();
+            noFailText = CreateLabel("NoFailDisableLabel", NoFailDisableColor);
+            noFailText.text = "NF";
+            sightreadText = CreateLabel("SightreadLabel", SightreadColor);
+            Button labelButton = sightreadText.gameObject.AddComponent<Button>();
             labelButton.onClick.AddListener(OnGuideLabelClicked);
             labelButton.transition = Selectable.Transition.None;
             labelButton.navigation = navigation;
-            GaugeHudFontManager.ApplyFont(sightreadText);
             Sync();
+        }
+
+        private static TextMeshProUGUI CreateLabel(string name, Color32 color)
+        {
+            GameObject labelObject = new GameObject(
+                name, typeof(RectTransform), typeof(CanvasRenderer), typeof(TextMeshProUGUI));
+            labelObject.transform.SetParent(buttonObject.transform, false);
+            RectTransform rect = labelObject.GetComponent<RectTransform>();
+            rect.anchorMin = new Vector2(0.5f, 0.5f);
+            rect.anchorMax = new Vector2(0.5f, 0.5f);
+            rect.pivot = new Vector2(0.5f, 0f);
+            rect.anchoredPosition = new Vector2(0f, LabelBottom);
+            rect.sizeDelta = new Vector2(BarWidth, LabelHeight);
+            TextMeshProUGUI label = labelObject.GetComponent<TextMeshProUGUI>();
+            label.alignment = TextAlignmentOptions.Center;
+            label.textWrappingMode = TextWrappingModes.NoWrap;
+            label.overflowMode = TextOverflowModes.Overflow;
+            label.fontSize = 16f;
+            label.fontStyle = FontStyles.Bold;
+            label.color = color;
+            label.richText = false;
+            label.raycastTarget = false;
+            GaugeHudFontManager.ApplyFont(label);
+            return label;
         }
 
         internal static void Sync()
@@ -161,10 +173,17 @@ namespace PlanetGauge
 
         private static void SyncLabel()
         {
-            if (sightreadText == null)
+            if (sightreadText == null || noFailText == null)
             {
                 return;
             }
+
+            bool noFailDisabled = Main.Settings != null && Main.Settings.NoFailDisableMode;
+            GaugeHudFontManager.ApplyFont(noFailText);
+            noFailText.enabled = noFailDisabled;
+            // NF가 켜지면 SR은 한 줄 위로
+            sightreadText.rectTransform.anchoredPosition =
+                new Vector2(0f, LabelBottom + (noFailDisabled ? LabelLineSpacing : 0f));
 
             int mode = Main.SightreadMode;
             bool showGuide = mode == 0
@@ -208,6 +227,7 @@ namespace PlanetGauge
             buttonRect = null;
             shieldRect = null;
             sightreadText = null;
+            noFailText = null;
             guideTeased = false;
         }
 
