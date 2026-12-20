@@ -52,19 +52,26 @@ namespace PlanetGauge
         private string deltaRateTokenOffsetXInput;
         private string deltaRateTokenOffsetYInput;
         private string customFontScaleInput;
-        private int debugKeyCaptureSlot;
-        private string debugKeyCaptureMessage;
-        private bool debugKeySettingsExpanded;
-        private int sightreadKeyCaptureSlot;
-        private string sightreadKeyCaptureMessage;
-        private bool commonKeySettingsExpanded;
-        private bool sightreadKeySettingsExpanded;
-        private bool xKeySettingsExpanded;
-        private bool xKeyCaptureActive;
-        private string xKeyCaptureMessage;
-        private bool noFailKeySettingsExpanded;
-        private bool noFailKeyCaptureActive;
-        private string noFailKeyCaptureMessage;
+        private enum ShortcutSlot
+        {
+            None,
+            Common1,
+            Common2,
+            Sightread1,
+            Sightread2,
+            Sightread3,
+            XPlanetGauge,
+            NoFail,
+            Debug
+        }
+
+        private ShortcutSlot captureSlot;
+        private bool captureConflict;
+        private int hudTextTarget;
+        private string[] hudTextTargetLabels;
+        private int hudTextTargetLabelsRevision = -1;
+        private string[] resultsTransparencyLabels;
+        private int resultsTransparencyLabelsRevision = -1;
         private GUIStyle categoryHeadingStyle;
         private GUISkin categoryHeadingSkin;
         private GUIStyle plainLabelStyle;
@@ -139,7 +146,8 @@ namespace PlanetGauge
         public bool TranslateAttributeDisplayToKorean;
         public bool XPlanetGaugeMode;
         public bool NoFailDisableMode;
-        internal bool IsCapturingShortcut { get { return debugKeyCaptureSlot != 0 || sightreadKeyCaptureSlot != 0 || xKeyCaptureActive || noFailKeyCaptureActive; } }
+        public bool ShortcutSettingsVisible;
+        internal bool IsCapturingShortcut { get { return captureSlot != ShortcutSlot.None; } }
 
         public override void Save(UnityModManager.ModEntry modEntry)
         {
@@ -155,53 +163,44 @@ namespace PlanetGauge
             GUILayout.Space(14f);
 
             DrawMapSettingsTransferSection();
-            GUILayout.Space(10f);
 
+            GUILayout.Space(10f);
             CustomSkinSettingsVisible = DrawCategoryVisibilityHeader(
                 LocalizedStrings.CustomGaugeSkin, CustomSkinSettingsVisible);
             if (CustomSkinSettingsVisible)
-            {
                 DrawCustomSkinSection();
-            }
 
             GUILayout.Space(10f);
             CustomFontSettingsVisible = DrawCategoryVisibilityHeader(
                 LocalizedStrings.FontSettingsCategory, CustomFontSettingsVisible);
             if (CustomFontSettingsVisible)
-            {
                 DrawFontSection();
-            }
 
             GUILayout.Space(10f);
             GaugePositionSettingsVisible = DrawCategoryVisibilityHeader(
                 LocalizedStrings.GaugePositionCategory, GaugePositionSettingsVisible);
             if (GaugePositionSettingsVisible)
-            {
                 DrawGaugePositionSection();
-            }
-
-            GUILayout.Space(10f);
-            AdvancedSettingsVisible = DrawCategoryVisibilityHeader(
-                LocalizedStrings.Advanced, AdvancedSettingsVisible);
-            if (AdvancedSettingsVisible)
-            {
-                DrawAdvancedSection();
-            }
-            else
-            {
-                debugKeyCaptureSlot = 0;
-                sightreadKeyCaptureSlot = 0;
-                xKeyCaptureActive = false;
-                noFailKeyCaptureActive = false;
-            }
 
             GUILayout.Space(10f);
             ColorSettingsVisible = DrawCategoryVisibilityHeader(
                 LocalizedStrings.ColorCategory, ColorSettingsVisible);
             if (ColorSettingsVisible)
-            {
                 DrawColorSection();
-            }
+
+            GUILayout.Space(10f);
+            AdvancedSettingsVisible = DrawCategoryVisibilityHeader(
+                LocalizedStrings.DisplayOptionsCategory, AdvancedSettingsVisible);
+            if (AdvancedSettingsVisible)
+                DrawDisplayOptionsSection();
+
+            GUILayout.Space(10f);
+            ShortcutSettingsVisible = DrawCategoryVisibilityHeader(
+                LocalizedStrings.ShortcutsCategory, ShortcutSettingsVisible);
+            if (ShortcutSettingsVisible)
+                DrawShortcutsSection();
+            else
+                CancelShortcutCapture();
 
             Sanitize();
         }
@@ -209,58 +208,114 @@ namespace PlanetGauge
         private void DrawGaugeModeSection()
         {
             DrawCategoryHeading(LocalizedStrings.PlanetGaugeSettingsCategory);
+            GUILayout.Label(LocalizedStrings.ModeOverridesEventsNote);
+            GUILayout.Space(6f);
+
             bool selectionLocked = Main.IsSightreadSelectionLocked;
             bool previousGuiEnabled = GUI.enabled;
             GUI.enabled = previousGuiEnabled && !selectionLocked;
-            GUILayout.Label(GetXPlanetGaugeShortcutLabel());
-            GUILayout.Label(GetSightreadShortcutLabel());
-            GUILayout.Label(GetNoFailDisableShortcutLabel());
-            GUILayout.Space(10f);
-
-            XPlanetGaugeMode = GUILayout.Toggle(
+            XPlanetGaugeMode = DrawModeToggle(
                 XPlanetGaugeMode,
-                LocalizedStrings.XPlanetGaugeMode);
+                LocalizedStrings.XPlanetGaugeMode,
+                FormatShortcut(XPlanetGaugeKey));
             GUI.enabled = previousGuiEnabled;
-
             if (XPlanetGaugeMode)
-                GUILayout.Label(LocalizedStrings.XPlanetGaugeModeRequirement);
+                DrawModeDescription(LocalizedStrings.XPlanetGaugeModeRequirement);
+
             DrawNoFailDisableSettings();
             DrawSightreadSettings();
         }
 
         private void DrawNoFailDisableSettings()
         {
-            GUILayout.Space(8f);
+            GUILayout.Space(4f);
             bool selectionLocked = Main.IsSightreadSelectionLocked;
             bool previousGuiEnabled = GUI.enabled;
             GUI.enabled = previousGuiEnabled && !selectionLocked;
-            bool requested = GUILayout.Toggle(NoFailDisableMode, LocalizedStrings.NoFailDisableMode);
+            bool requested = DrawModeToggle(
+                NoFailDisableMode,
+                LocalizedStrings.NoFailDisableMode,
+                FormatShortcut(NoFailDisableKey));
             GUI.enabled = previousGuiEnabled;
             if (requested != NoFailDisableMode)
                 Main.SetNoFailDisableMode(requested);
 
             if (NoFailDisableMode)
-                GUILayout.Label(LocalizedStrings.NoFailDisableModeDescription);
+                DrawModeDescription(LocalizedStrings.NoFailDisableModeDescription);
+        }
+
+        private void DrawSightreadSettings()
+        {
+            GUILayout.Space(4f);
+            bool selectionLocked = Main.IsSightreadSelectionLocked;
+            bool previousGuiEnabled = GUI.enabled;
+            GUI.enabled = previousGuiEnabled && !selectionLocked;
+            bool enabled = Main.SightreadMode != 0;
+            bool requestedEnabled = DrawModeToggle(
+                enabled,
+                LocalizedStrings.SightreadMode,
+                FormatShortcut(SightreadKey3, SightreadKey4, SightreadKey5));
+            if (!selectionLocked && requestedEnabled != enabled)
+                Main.SetSightreadMode(requestedEnabled ? Main.LastSightreadMode : 0);
+
+            if (Main.SightreadMode != 0)
+            {
+                GUILayout.BeginHorizontal();
+                GUILayout.Space(20f);
+                int selected = GUILayout.Toolbar(Main.SightreadMode - 1, SightreadModeLabels,
+                    GUILayout.Width(180f), GUILayout.Height(22f));
+                GUILayout.EndHorizontal();
+                if (!selectionLocked && selected + 1 != Main.SightreadMode)
+                    Main.SetSightreadMode(selected + 1);
+            }
+            GUI.enabled = previousGuiEnabled;
+
+            if (Main.SightreadMode != 0)
+            {
+                DrawModeDescription(Main.SightreadMode == 1
+                    ? LocalizedStrings.SightreadMode1Description
+                    : Main.SightreadMode == 2
+                    ? LocalizedStrings.SightreadMode2Description
+                    : LocalizedStrings.SightreadMode3Description);
+            }
+        }
+
+        /// 모드 토글 옆에 단축키 조합을 흐리게 표시
+        private static bool DrawModeToggle(bool value, string label, string shortcut)
+        {
+            GUILayout.BeginHorizontal();
+            bool result = GUILayout.Toggle(value, label, GUILayout.ExpandWidth(false));
+            GUILayout.Space(12f);
+            Color previousColor = GUI.contentColor;
+            GUI.contentColor = new Color(1f, 1f, 1f, 0.55f);
+            GUILayout.Label(shortcut, GUILayout.ExpandWidth(false));
+            GUI.contentColor = previousColor;
+            GUILayout.FlexibleSpace();
+            GUILayout.EndHorizontal();
+            return result;
+        }
+
+        private static void DrawModeDescription(string text)
+        {
+            GUILayout.BeginHorizontal();
+            GUILayout.Space(20f);
+            GUILayout.Label(text);
+            GUILayout.EndHorizontal();
         }
 
         private void DrawCustomSkinSection()
         {
-            DisableCustomSkinResultsTransparency = GUILayout.Toggle(
-                DisableCustomSkinResultsTransparency,
-                LocalizedStrings.DisableCustomSkinTransparency);
-            DrawResultsTransparencyWarning(DisableCustomSkinResultsTransparency);
-
             GUILayout.Label(LocalizedStrings.Format(
                 LocalizedStrings.HealthImage,
                 GetDisplayFileName(HealthSkinImagePath)));
             GUILayout.BeginHorizontal();
-            if (GUILayout.Button(LocalizedStrings.SelectHealthImage, GUILayout.Width(180f)))
+            if (GUILayout.Button(LocalizedStrings.SelectImage, GUILayout.Width(180f)))
             {
                 HealthSkinImagePath = GaugeSkinManager.PickImage(
                     HealthSkinImagePath,
                     LocalizedStrings.SelectHealthImageDialog);
             }
-            if (GUILayout.Button(LocalizedStrings.ClearHealthImage, GUILayout.Width(160f)))
+            if (GUILayout.Button(LocalizedStrings.ClearImage, GUILayout.Width(160f)))
             {
                 HealthSkinImagePath = string.Empty;
                 GaugeSkinManager.ResetToDefault(this);
@@ -271,7 +326,7 @@ namespace PlanetGauge
                 LocalizedStrings.FrameImageOptional,
                 GetDisplayFileName(FrameSkinImagePath)));
             GUILayout.BeginHorizontal();
-            if (GUILayout.Button(LocalizedStrings.SelectFrameImage, GUILayout.Width(180f)))
+            if (GUILayout.Button(LocalizedStrings.SelectImage, GUILayout.Width(180f)))
             {
                 string selectedFramePath = GaugeSkinManager.PickImage(
                     FrameSkinImagePath,
@@ -288,7 +343,7 @@ namespace PlanetGauge
                 }
                 FrameSkinImagePath = selectedFramePath;
             }
-            if (GUILayout.Button(LocalizedStrings.ClearFrameImage, GUILayout.Width(160f)))
+            if (GUILayout.Button(LocalizedStrings.ClearImage, GUILayout.Width(160f)))
             {
                 FrameSkinImagePath = string.Empty;
                 FrameSkinOffsetX = 0f;
@@ -469,210 +524,162 @@ namespace PlanetGauge
             GUILayout.EndHorizontal();
 
             GUILayout.Space(10f);
-            GUILayout.Label(LocalizedStrings.GaugeValueText);
-            MainGaugeValueSizePercent = DrawFloatSlider(
-                LocalizedStrings.TextSize,
-                MainGaugeValueSizePercent,
-                50f,
-                200f,
-                "%");
-            bool valueTextIndependent = !MainGaugeValueAttachedToMainGauge;
-            valueTextIndependent = GUILayout.Toggle(
-                valueTextIndependent,
-                LocalizedStrings.IndependentPosition);
-            MainGaugeValueAttachedToMainGauge = !valueTextIndependent;
-            if (valueTextIndependent)
-            {
-                MainGaugeValueScreenOffsetX = DrawPositionSlider(
-                    LocalizedStrings.TextX,
-                    MainGaugeValueScreenOffsetX,
-                    ref valueTextOffsetXInput,
-                    "PlanetGauge.ValueTextOffsetX",
-                    -800f,
-                    800f);
-                MainGaugeValueScreenOffsetY = DrawPositionSlider(
-                    LocalizedStrings.TextY,
-                    MainGaugeValueScreenOffsetY,
-                    ref valueTextOffsetYInput,
-                    "PlanetGauge.ValueTextOffsetY",
-                    -800f,
-                    800f);
-            }
+            GUILayout.Label(LocalizedStrings.HudTextCategory);
+            RefreshHudTextTargetLabels();
+            hudTextTarget = Mathf.Clamp(GUILayout.SelectionGrid(
+                hudTextTarget,
+                hudTextTargetLabels,
+                hudTextTargetLabels.Length,
+                GUILayout.Width(420f)), 0, hudTextTargetLabels.Length - 1);
 
-            GUILayout.BeginHorizontal();
-            GUILayout.Space(96f);
-            if (GUILayout.Button(LocalizedStrings.ResetTextPosition, GUILayout.Width(180f)))
+            switch (hudTextTarget)
             {
-                MainGaugeValueAttachedToMainGauge = true;
-                MainGaugeValueOffsetX = 0f;
-                MainGaugeValueOffsetY = -14f;
-                MainGaugeValueSizePercent = DefaultMainGaugeValueSizePercent;
-                MainGaugeValueScreenOffsetX = 0f;
-                MainGaugeValueScreenOffsetY = 0f;
-                valueTextOffsetXInput = null;
-                valueTextOffsetYInput = null;
+                case 0:
+                    if (DrawHudTextControls(
+                        ref MainGaugeValueSizePercent, 50f, 200f,
+                        ref MainGaugeValueAttachedToMainGauge,
+                        ref MainGaugeValueScreenOffsetX, ref MainGaugeValueScreenOffsetY,
+                        ref valueTextOffsetXInput, ref valueTextOffsetYInput,
+                        "PlanetGauge.ValueTextOffset", 800f))
+                    {
+                        MainGaugeValueSizePercent = DefaultMainGaugeValueSizePercent;
+                        MainGaugeValueOffsetX = 0f;
+                        MainGaugeValueOffsetY = -14f;
+                    }
+                    break;
+                case 1:
+                    if (DrawHudTextControls(
+                        ref AttributeTextSizePercent, MinAttributeTextSizePercent, MaxAttributeTextSizePercent,
+                        ref AttributeTextAttachedToMainGauge,
+                        ref AttributeTextScreenOffsetX, ref AttributeTextScreenOffsetY,
+                        ref attributeTextOffsetXInput, ref attributeTextOffsetYInput,
+                        "PlanetGauge.AttributeTextOffset", 1000f))
+                    {
+                        AttributeTextSizePercent = DefaultAttributeTextSizePercent;
+                    }
+                    break;
+                case 2:
+                    if (DrawHudTextControls(
+                        ref RateTokenSizePercent, 25f, 500f,
+                        ref RateTokenAttachedToMainGauge,
+                        ref RateTokenScreenOffsetX, ref RateTokenScreenOffsetY,
+                        ref rateTokenOffsetXInput, ref rateTokenOffsetYInput,
+                        "PlanetGauge.RateTokenOffset", 1000f))
+                    {
+                        RateTokenSizePercent = DefaultRateTokenSizePercent;
+                    }
+                    break;
+                default:
+                    if (DrawHudTextControls(
+                        ref DeltaRateTokenSizePercent, 25f, 500f,
+                        ref DeltaRateTokenAttachedToMainGauge,
+                        ref DeltaRateTokenScreenOffsetX, ref DeltaRateTokenScreenOffsetY,
+                        ref deltaRateTokenOffsetXInput, ref deltaRateTokenOffsetYInput,
+                        "PlanetGauge.DeltaRateTokenOffset", 1000f))
+                    {
+                        DeltaRateTokenSizePercent = DefaultDeltaRateTokenSizePercent;
+                    }
+                    break;
             }
-            GUILayout.EndHorizontal();
-
-            GUILayout.Space(10f);
-            GUILayout.Label(LocalizedStrings.AttributeText);
-            AttributeTextSizePercent = DrawFloatSlider(
-                LocalizedStrings.AttributeSize,
-                AttributeTextSizePercent,
-                MinAttributeTextSizePercent,
-                MaxAttributeTextSizePercent,
-                "%");
-            bool attributeTextIndependent = !AttributeTextAttachedToMainGauge;
-            attributeTextIndependent = GUILayout.Toggle(
-                attributeTextIndependent,
-                LocalizedStrings.IndependentPosition);
-            AttributeTextAttachedToMainGauge = !attributeTextIndependent;
-            if (attributeTextIndependent)
-            {
-                AttributeTextScreenOffsetX = DrawPositionSlider(
-                    LocalizedStrings.AttributeX,
-                    AttributeTextScreenOffsetX,
-                    ref attributeTextOffsetXInput,
-                    "PlanetGauge.AttributeTextOffsetX",
-                    -1000f,
-                    1000f);
-                AttributeTextScreenOffsetY = DrawPositionSlider(
-                    LocalizedStrings.AttributeY,
-                    AttributeTextScreenOffsetY,
-                    ref attributeTextOffsetYInput,
-                    "PlanetGauge.AttributeTextOffsetY",
-                    -1000f,
-                    1000f);
-            }
-            GUILayout.BeginHorizontal();
-            GUILayout.Space(96f);
-            if (GUILayout.Button(LocalizedStrings.ResetAttributePosition, GUILayout.Width(190f)))
-            {
-                AttributeTextAttachedToMainGauge = true;
-                AttributeTextScreenOffsetX = 0f;
-                AttributeTextScreenOffsetY = 0f;
-                AttributeTextSizePercent = DefaultAttributeTextSizePercent;
-                attributeTextOffsetXInput = null;
-                attributeTextOffsetYInput = null;
-            }
-            GUILayout.EndHorizontal();
-
-            GUILayout.Space(10f);
-            GUILayout.Label(LocalizedStrings.RateToken);
-            RateTokenSizePercent = DrawFloatSlider(
-                LocalizedStrings.RateSize,
-                RateTokenSizePercent,
-                25f,
-                500f,
-                "%");
-            bool rateTokenIndependent = !RateTokenAttachedToMainGauge;
-            rateTokenIndependent = GUILayout.Toggle(
-                rateTokenIndependent,
-                LocalizedStrings.IndependentPosition);
-            RateTokenAttachedToMainGauge = !rateTokenIndependent;
-            if (rateTokenIndependent)
-            {
-                RateTokenScreenOffsetX = DrawPositionSlider(
-                    LocalizedStrings.RateX,
-                    RateTokenScreenOffsetX,
-                    ref rateTokenOffsetXInput,
-                    "PlanetGauge.RateTokenOffsetX",
-                    -1000f,
-                    1000f);
-                RateTokenScreenOffsetY = DrawPositionSlider(
-                    LocalizedStrings.RateY,
-                    RateTokenScreenOffsetY,
-                    ref rateTokenOffsetYInput,
-                    "PlanetGauge.RateTokenOffsetY",
-                    -1000f,
-                    1000f);
-            }
-            GUILayout.BeginHorizontal();
-            GUILayout.Space(96f);
-            if (GUILayout.Button(LocalizedStrings.ResetRatePosition, GUILayout.Width(190f)))
-            {
-                RateTokenAttachedToMainGauge = true;
-                RateTokenScreenOffsetX = 0f;
-                RateTokenScreenOffsetY = 0f;
-                RateTokenSizePercent = DefaultRateTokenSizePercent;
-                rateTokenOffsetXInput = null;
-                rateTokenOffsetYInput = null;
-            }
-            GUILayout.EndHorizontal();
-
-            GUILayout.Space(10f);
-            GUILayout.Label(LocalizedStrings.DeltaRateToken);
-            DeltaRateTokenSizePercent = DrawFloatSlider(
-                LocalizedStrings.DeltaRateSize,
-                DeltaRateTokenSizePercent,
-                25f,
-                500f,
-                "%");
-            bool deltaRateTokenIndependent = !DeltaRateTokenAttachedToMainGauge;
-            deltaRateTokenIndependent = GUILayout.Toggle(
-                deltaRateTokenIndependent,
-                LocalizedStrings.IndependentPosition);
-            DeltaRateTokenAttachedToMainGauge = !deltaRateTokenIndependent;
-            if (deltaRateTokenIndependent)
-            {
-                DeltaRateTokenScreenOffsetX = DrawPositionSlider(
-                    LocalizedStrings.DeltaRateX,
-                    DeltaRateTokenScreenOffsetX,
-                    ref deltaRateTokenOffsetXInput,
-                    "PlanetGauge.DeltaRateTokenOffsetX",
-                    -1000f,
-                    1000f);
-                DeltaRateTokenScreenOffsetY = DrawPositionSlider(
-                    LocalizedStrings.DeltaRateY,
-                    DeltaRateTokenScreenOffsetY,
-                    ref deltaRateTokenOffsetYInput,
-                    "PlanetGauge.DeltaRateTokenOffsetY",
-                    -1000f,
-                    1000f);
-            }
-            GUILayout.BeginHorizontal();
-            GUILayout.Space(96f);
-            if (GUILayout.Button(LocalizedStrings.ResetDeltaRatePosition, GUILayout.Width(190f)))
-            {
-                DeltaRateTokenAttachedToMainGauge = true;
-                DeltaRateTokenScreenOffsetX = 0f;
-                DeltaRateTokenScreenOffsetY = 0f;
-                DeltaRateTokenSizePercent = DefaultDeltaRateTokenSizePercent;
-                deltaRateTokenOffsetXInput = null;
-                deltaRateTokenOffsetYInput = null;
-            }
-            GUILayout.EndHorizontal();
         }
 
-        private void DrawAdvancedSection()
+        /// HUD 텍스트 4종 공용 크기·위치 컨트롤 / 초기화를 누르면 true
+        private static bool DrawHudTextControls(
+            ref float sizePercent,
+            float minimumSize,
+            float maximumSize,
+            ref bool attachedToGauge,
+            ref float offsetX,
+            ref float offsetY,
+            ref string inputX,
+            ref string inputY,
+            string controlName,
+            float range)
         {
-            GUILayout.Label(GetDebugShortcutLabel());
-            GUILayout.Label(GetSightreadShortcutLabel());
-            GUILayout.Label(GetXPlanetGaugeShortcutLabel());
-            DrawCommonShortcut();
-            DrawDebugShortcut();
-            DrawSightreadShortcut();
-            DrawXPlanetGaugeShortcut();
-            DrawNoFailDisableShortcut();
+            sizePercent = DrawFloatSlider(LocalizedStrings.TextSize, sizePercent, minimumSize, maximumSize, "%");
+            bool independent = GUILayout.Toggle(!attachedToGauge, LocalizedStrings.IndependentPosition);
+            attachedToGauge = !independent;
+            if (independent)
+            {
+                offsetX = DrawPositionSlider("X", offsetX, ref inputX, controlName + "X", -range, range);
+                offsetY = DrawPositionSlider("Y", offsetY, ref inputY, controlName + "Y", -range, range);
+            }
+
+            GUILayout.BeginHorizontal();
+            GUILayout.Space(96f);
+            bool reset = GUILayout.Button(LocalizedStrings.ResetTextLayout, GUILayout.Width(190f));
+            GUILayout.EndHorizontal();
+            if (!reset)
+                return false;
+
+            attachedToGauge = true;
+            offsetX = 0f;
+            offsetY = 0f;
+            inputX = null;
+            inputY = null;
+            return true;
+        }
+
+        private void DrawDisplayOptionsSection()
+        {
             MainGaugeShowDecimalValue = GUILayout.Toggle(
                 MainGaugeShowDecimalValue,
                 LocalizedStrings.ShowDecimalHealth);
             MainGaugeValueColorIndependent = GUILayout.Toggle(
                 MainGaugeValueColorIndependent,
                 LocalizedStrings.IndependentGaugeValueColor);
+            AlwaysShowDeltaRateToken = GUILayout.Toggle(
+                AlwaysShowDeltaRateToken,
+                LocalizedStrings.AlwaysShowDeltaRateToken);
             DisableHudHideAnimation = GUILayout.Toggle(
                 DisableHudHideAnimation,
                 LocalizedStrings.DisableHudHideAnimation);
             DisableResultsHudAnimation = GUILayout.Toggle(
                 DisableResultsHudAnimation,
                 LocalizedStrings.DisableResultsHudAnimation);
-            DisableResultsHudTransparency = GUILayout.Toggle(
-                DisableResultsHudTransparency,
-                LocalizedStrings.DisableResultsHudTransparency);
-            DrawResultsTransparencyWarning(DisableResultsHudTransparency);
-            AlwaysShowDeltaRateToken = GUILayout.Toggle(
-                AlwaysShowDeltaRateToken,
-                LocalizedStrings.AlwaysShowDeltaRateToken);
+
+            // 저장 필드 2개를 기본 / 스킨 이미지만 / 전체 3지선다로 표시
+            GUILayout.Space(6f);
+            GUILayout.Label(LocalizedStrings.ResultsTransparencyLabel);
+            RefreshResultsTransparencyLabels();
+            int current = DisableResultsHudTransparency ? 2 : DisableCustomSkinResultsTransparency ? 1 : 0;
+            int next = GUILayout.SelectionGrid(current, resultsTransparencyLabels, 3, GUILayout.Width(420f));
+            if (next != current)
+            {
+                DisableResultsHudTransparency = next == 2;
+                DisableCustomSkinResultsTransparency = next == 1;
+            }
+            DrawResultsTransparencyWarning(next != 0);
+        }
+
+        private void RefreshHudTextTargetLabels()
+        {
+            if (hudTextTargetLabels != null && hudTextTargetLabelsRevision == LocalizedStrings.Revision)
+                return;
+
+            hudTextTargetLabels = new[]
+            {
+                LocalizedStrings.GaugeValueText,
+                LocalizedStrings.AttributeText,
+                LocalizedStrings.RateToken,
+                LocalizedStrings.DeltaRateToken
+            };
+            hudTextTargetLabelsRevision = LocalizedStrings.Revision;
+        }
+
+        private void RefreshResultsTransparencyLabels()
+        {
+            if (resultsTransparencyLabels != null
+                && resultsTransparencyLabelsRevision == LocalizedStrings.Revision)
+                return;
+
+            resultsTransparencyLabels = new[]
+            {
+                LocalizedStrings.ResultsTransparencyDefault,
+                LocalizedStrings.ResultsTransparencySkinOff,
+                LocalizedStrings.ResultsTransparencyAllOff
+            };
+            resultsTransparencyLabelsRevision = LocalizedStrings.Revision;
         }
 
         private void DrawColorSection()
@@ -883,18 +890,6 @@ namespace PlanetGauge
             {
                 Language = nextLanguage;
                 LanguageInitialized = true;
-                if (debugKeyCaptureSlot != 0)
-                    debugKeyCaptureMessage = LocalizedStrings.DebugPressKey;
-                if (sightreadKeyCaptureSlot != 0)
-                    sightreadKeyCaptureMessage = LocalizedStrings.Format(
-                        sightreadKeyCaptureSlot <= 2
-                            ? LocalizedStrings.CommonPressKey
-                            : LocalizedStrings.SightreadPressKey,
-                        sightreadKeyCaptureSlot);
-                if (xKeyCaptureActive)
-                    xKeyCaptureMessage = LocalizedStrings.XPlanetGaugePressKey;
-                if (noFailKeyCaptureActive)
-                    noFailKeyCaptureMessage = LocalizedStrings.NoFailDisablePressKey;
                 LocalizedStrings.NotifyLanguageChanged();
             }
 
@@ -1227,14 +1222,6 @@ namespace PlanetGauge
             }
         }
 
-        private string GetSightreadShortcutLabel()
-        {
-            return LocalizedStrings.Format(LocalizedStrings.SightreadShortcut,
-                FormatSightreadKey(SightreadKey1), FormatSightreadKey(SightreadKey2),
-                FormatSightreadKey(SightreadKey3), FormatSightreadKey(SightreadKey4),
-                FormatSightreadKey(SightreadKey5));
-        }
-
         internal string GetDebugShortcutCombo()
         {
             return FormatSightreadKey(SightreadKey1)
@@ -1242,319 +1229,170 @@ namespace PlanetGauge
                 + "+" + FormatSightreadKey(DebugKey2);
         }
 
-        private string GetDebugShortcutLabel()
+        /// 공통 키 2개 + 동작 키 표기 / 동작 키가 여럿이면 "/"로 구분
+        private string FormatShortcut(params KeyCode[] actionKeys)
         {
-            return LocalizedStrings.Format(LocalizedStrings.DebugShortcut,
-                FormatSightreadKey(SightreadKey1), FormatSightreadKey(SightreadKey2),
-                FormatSightreadKey(DebugKey2));
+            string[] names = new string[actionKeys.Length];
+            for (int i = 0; i < actionKeys.Length; i++)
+                names[i] = FormatSightreadKey(actionKeys[i]);
+            return FormatSightreadKey(SightreadKey1)
+                + " + " + FormatSightreadKey(SightreadKey2)
+                + " + " + string.Join("/", names);
         }
 
-        private string GetXPlanetGaugeShortcutLabel()
+        private void DrawShortcutsSection()
         {
-            return LocalizedStrings.Format(LocalizedStrings.XPlanetGaugeShortcut,
-                FormatSightreadKey(SightreadKey1), FormatSightreadKey(SightreadKey2),
-                FormatSightreadKey(XPlanetGaugeKey));
-        }
+            GUILayout.Label(LocalizedStrings.ShortcutEditHint);
+            GUILayout.Space(4f);
+            DrawShortcutRow(LocalizedStrings.ShortcutCommonKeys, false, ShortcutSlot.Common1, ShortcutSlot.Common2);
+            DrawShortcutRow(LocalizedStrings.XPlanetGaugeMode, true, ShortcutSlot.XPlanetGauge);
+            DrawShortcutRow(LocalizedStrings.NoFailDisableMode, true, ShortcutSlot.NoFail);
+            DrawShortcutRow(LocalizedStrings.SightreadMode, true,
+                ShortcutSlot.Sightread1, ShortcutSlot.Sightread2, ShortcutSlot.Sightread3);
+            DrawShortcutRow(LocalizedStrings.ShortcutDebug, true, ShortcutSlot.Debug);
 
-        private string GetNoFailDisableShortcutLabel()
-        {
-            return LocalizedStrings.Format(LocalizedStrings.NoFailDisableShortcut,
-                FormatSightreadKey(SightreadKey1), FormatSightreadKey(SightreadKey2),
-                FormatSightreadKey(NoFailDisableKey));
-        }
-
-        private void DrawCommonShortcut()
-        {
-            commonKeySettingsExpanded = GUILayout.Toggle(
-                commonKeySettingsExpanded, LocalizedStrings.EditCommonKeys);
-            if (!commonKeySettingsExpanded)
-            {
-                if (sightreadKeyCaptureSlot <= 2)
-                    CancelSightreadKeyCapture();
+            if (captureSlot == ShortcutSlot.None)
                 return;
-            }
 
+            Color previousColor = GUI.contentColor;
+            if (captureConflict)
+                GUI.contentColor = new Color(1f, 0.72f, 0.2f, 1f);
+            GUILayout.Label(captureConflict ? LocalizedStrings.ShortcutKeysMustDiffer : LocalizedStrings.PressNewKey);
+            GUI.contentColor = previousColor;
+            HandleShortcutCapture();
+        }
+
+        /// 이름 · 현재 키 버튼(누르면 변경) · 초기화 한 줄
+        private void DrawShortcutRow(string name, bool showCommonKeys, params ShortcutSlot[] slots)
+        {
             GUILayout.BeginHorizontal();
-            for (int slot = 1; slot <= 2; slot++)
+            GUILayout.Label(name, GUILayout.Width(170f));
+            if (showCommonKeys)
             {
-                int captureSlot = slot;
-                if (GUILayout.Button(LocalizedStrings.Format(LocalizedStrings.SightreadSetKey,
-                    slot, FormatSightreadKey(GetSightreadKey(slot))),
-                    GUILayout.Width(80f), GUILayout.Height(18f)))
-                    BeginSightreadKeyCapture(captureSlot);
-            }
-            if (GUILayout.Button(LocalizedStrings.ResetShortcut,
-                GUILayout.Width(90f), GUILayout.Height(18f)))
-            {
-                ResetCommonKeys();
-                if (sightreadKeyCaptureSlot <= 2)
-                    CancelSightreadKeyCapture();
-            }
-            GUILayout.EndHorizontal();
-            if (sightreadKeyCaptureSlot >= 1 && sightreadKeyCaptureSlot <= 2)
-                DrawSightreadKeyCapture();
-        }
-
-        private void DrawDebugShortcut()
-        {
-            debugKeySettingsExpanded = GUILayout.Toggle(
-                debugKeySettingsExpanded, LocalizedStrings.EditDebugKeys);
-            if (!debugKeySettingsExpanded)
-            {
-                debugKeyCaptureSlot = 0;
-                debugKeyCaptureMessage = null;
-                return;
-            }
-            GUILayout.BeginHorizontal();
-            if (GUILayout.Button(LocalizedStrings.Format(
-                LocalizedStrings.DebugSetKey, FormatSightreadKey(DebugKey2)),
-                GUILayout.Width(100f), GUILayout.Height(18f)))
-            {
-                sightreadKeyCaptureSlot = 0;
-                xKeyCaptureActive = false;
-                noFailKeyCaptureActive = false;
-                debugKeyCaptureSlot = 2;
-                debugKeyCaptureMessage = LocalizedStrings.DebugPressKey;
-            }
-            if (GUILayout.Button(LocalizedStrings.ResetShortcut,
-                GUILayout.Width(90f), GUILayout.Height(18f)))
-            {
-                DebugKey2 = FindAvailableActionKey(KeyCode.F3, XPlanetGaugeKey, NoFailDisableKey);
-                debugKeyCaptureSlot = 0;
-                debugKeyCaptureMessage = null;
-            }
-            GUILayout.EndHorizontal();
-
-            if (debugKeyCaptureSlot == 0)
-            {
-                return;
+                GUILayout.Label(
+                    FormatSightreadKey(SightreadKey1) + " + " + FormatSightreadKey(SightreadKey2) + " +",
+                    GUILayout.ExpandWidth(false));
             }
 
-            GUILayout.Label(debugKeyCaptureMessage);
-            Event currentEvent = Event.current;
-            if (currentEvent == null || currentEvent.type != EventType.KeyDown)
+            for (int i = 0; i < slots.Length; i++)
             {
-                return;
-            }
-
-            KeyCode pressedKey = currentEvent.keyCode;
-            if (pressedKey == KeyCode.Escape)
-            {
-                debugKeyCaptureSlot = 0;
-                debugKeyCaptureMessage = null;
-                currentEvent.Use();
-                return;
-            }
-
-            if (pressedKey == KeyCode.None)
-            {
-                return;
-            }
-
-            if (IsSightreadKey(pressedKey) || pressedKey == XPlanetGaugeKey || pressedKey == NoFailDisableKey)
-            {
-                debugKeyCaptureMessage = LocalizedStrings.ShortcutKeysMustDiffer;
-                currentEvent.Use();
-                return;
-            }
-
-            DebugKey2 = pressedKey;
-
-            debugKeyCaptureSlot = 0;
-            debugKeyCaptureMessage = null;
-            currentEvent.Use();
-        }
-
-        private void DrawSightreadSettings()
-        {
-            GUILayout.Space(8f);
-            bool selectionLocked = Main.IsSightreadSelectionLocked;
-            bool previousGuiEnabled = GUI.enabled;
-            GUI.enabled = previousGuiEnabled && !selectionLocked;
-            bool enabled = Main.SightreadMode != 0;
-            bool requestedEnabled = GUILayout.Toggle(enabled, LocalizedStrings.SightreadMode);
-            if (!selectionLocked && requestedEnabled != enabled)
-                Main.SetSightreadMode(requestedEnabled ? Main.LastSightreadMode : 0);
-
-            if (Main.SightreadMode != 0)
-            {
-                int selected = GUILayout.Toolbar(Main.SightreadMode - 1, SightreadModeLabels,
-                    GUILayout.Width(180f), GUILayout.Height(22f));
-                if (!selectionLocked && selected + 1 != Main.SightreadMode)
-                    Main.SetSightreadMode(selected + 1);
-            }
-            GUI.enabled = previousGuiEnabled;
-
-            if (Main.SightreadMode != 0)
-            {
-                GUILayout.Label(Main.SightreadMode == 1
-                    ? LocalizedStrings.SightreadMode1Description
-                    : Main.SightreadMode == 2
-                    ? LocalizedStrings.SightreadMode2Description
-                    : LocalizedStrings.SightreadMode3Description);
-                GUILayout.Label(LocalizedStrings.SightreadEventOverrideNote);
-            }
-        }
-
-        private void DrawSightreadShortcut()
-        {
-            sightreadKeySettingsExpanded = GUILayout.Toggle(
-                sightreadKeySettingsExpanded, LocalizedStrings.EditSightreadKeys);
-            if (!sightreadKeySettingsExpanded)
-            {
-                if (sightreadKeyCaptureSlot >= 3)
-                    CancelSightreadKeyCapture();
-                return;
-            }
-            GUILayout.BeginHorizontal();
-            for (int slot = 3; slot <= 5; slot++)
-            {
-                int captureSlot = slot;
-                if (GUILayout.Button(LocalizedStrings.Format(LocalizedStrings.SightreadSetKey,
-                    slot, FormatSightreadKey(GetSightreadKey(slot))),
-                    GUILayout.Width(80f), GUILayout.Height(18f)))
-                    BeginSightreadKeyCapture(captureSlot);
-            }
-            if (GUILayout.Button(LocalizedStrings.ResetShortcut,
-                GUILayout.Width(90f), GUILayout.Height(18f)))
-            {
-                ResetSightreadActionKeys();
-                if (sightreadKeyCaptureSlot >= 3)
-                    CancelSightreadKeyCapture();
-            }
-            GUILayout.EndHorizontal();
-            if (sightreadKeyCaptureSlot >= 3)
-                DrawSightreadKeyCapture();
-        }
-
-        private void BeginSightreadKeyCapture(int slot)
-        {
-            debugKeyCaptureSlot = 0;
-            xKeyCaptureActive = false;
-            noFailKeyCaptureActive = false;
-            sightreadKeyCaptureSlot = slot;
-            sightreadKeyCaptureMessage = LocalizedStrings.Format(
-                slot <= 2 ? LocalizedStrings.CommonPressKey : LocalizedStrings.SightreadPressKey,
-                slot);
-        }
-
-        private void CancelSightreadKeyCapture()
-        {
-            sightreadKeyCaptureSlot = 0;
-            sightreadKeyCaptureMessage = null;
-        }
-
-        private void DrawSightreadKeyCapture()
-        {
-            GUILayout.Label(sightreadKeyCaptureMessage);
-            Event currentEvent = Event.current;
-            if (currentEvent == null || currentEvent.type != EventType.KeyDown) return;
-            KeyCode pressedKey = currentEvent.keyCode;
-            if (pressedKey == KeyCode.Escape)
-            {
-                CancelSightreadKeyCapture();
-                currentEvent.Use();
-                return;
-            }
-            if (pressedKey == KeyCode.None) return;
-            for (int i = 1; i <= 5; i++)
-            {
-                if ((i != sightreadKeyCaptureSlot && GetSightreadKey(i) == pressedKey)
-                    || pressedKey == DebugKey2 || pressedKey == XPlanetGaugeKey
-                    || pressedKey == NoFailDisableKey)
+                if (i > 0)
+                    GUILayout.Label(showCommonKeys ? "/" : "+", GUILayout.ExpandWidth(false));
+                ShortcutSlot slot = slots[i];
+                string keyText = captureSlot == slot ? "..." : FormatSightreadKey(GetShortcutKey(slot));
+                if (GUILayout.Button(keyText, GUILayout.Width(64f), GUILayout.Height(20f)))
                 {
-                    sightreadKeyCaptureMessage = LocalizedStrings.ShortcutKeysMustDiffer;
-                    currentEvent.Use();
-                    return;
+                    captureSlot = slot;
+                    captureConflict = false;
                 }
             }
-            SetSightreadKey(sightreadKeyCaptureSlot, pressedKey);
-            CancelSightreadKeyCapture();
-            currentEvent.Use();
-        }
 
-        private void DrawXPlanetGaugeShortcut()
-        {
-            DrawActionKeyShortcut(
-                ref XPlanetGaugeKey, ref xKeySettingsExpanded,
-                ref xKeyCaptureActive, ref xKeyCaptureMessage,
-                LocalizedStrings.EditXPlanetGaugeKey,
-                LocalizedStrings.XPlanetGaugeSetKey,
-                LocalizedStrings.XPlanetGaugePressKey,
-                KeyCode.X, DebugKey2, NoFailDisableKey);
-        }
-
-        private void DrawNoFailDisableShortcut()
-        {
-            DrawActionKeyShortcut(
-                ref NoFailDisableKey, ref noFailKeySettingsExpanded,
-                ref noFailKeyCaptureActive, ref noFailKeyCaptureMessage,
-                LocalizedStrings.EditNoFailDisableKey,
-                LocalizedStrings.NoFailDisableSetKey,
-                LocalizedStrings.NoFailDisablePressKey,
-                KeyCode.N, DebugKey2, XPlanetGaugeKey);
-        }
-
-        private void DrawActionKeyShortcut(
-            ref KeyCode key,
-            ref bool expanded,
-            ref bool captureActive,
-            ref string captureMessage,
-            string editLabel,
-            string setKeyLabel,
-            string pressKeyLabel,
-            KeyCode defaultKey,
-            params KeyCode[] otherActionKeys)
-        {
-            expanded = GUILayout.Toggle(expanded, editLabel);
-            if (!expanded)
+            GUILayout.Space(8f);
+            if (GUILayout.Button(LocalizedStrings.ResetShortcut, GUILayout.Width(80f), GUILayout.Height(20f)))
             {
-                captureActive = false;
-                captureMessage = null;
-                return;
+                ResetShortcutRow(slots[0]);
+                if (Array.IndexOf(slots, captureSlot) >= 0)
+                    CancelShortcutCapture();
             }
-            GUILayout.BeginHorizontal();
-            if (GUILayout.Button(LocalizedStrings.Format(setKeyLabel,
-                FormatSightreadKey(key)), GUILayout.Width(100f), GUILayout.Height(18f)))
-            {
-                debugKeyCaptureSlot = 0;
-                sightreadKeyCaptureSlot = 0;
-                xKeyCaptureActive = false;
-                noFailKeyCaptureActive = false;
-                captureActive = true;
-                captureMessage = pressKeyLabel;
-            }
-            if (GUILayout.Button(LocalizedStrings.ResetShortcut,
-                GUILayout.Width(90f), GUILayout.Height(18f)))
-            {
-                key = FindAvailableActionKey(defaultKey, otherActionKeys);
-                captureActive = false;
-                captureMessage = null;
-            }
+            GUILayout.FlexibleSpace();
             GUILayout.EndHorizontal();
-            if (!captureActive) return;
-            GUILayout.Label(captureMessage);
+        }
+
+        private void HandleShortcutCapture()
+        {
             Event currentEvent = Event.current;
-            if (currentEvent == null || currentEvent.type != EventType.KeyDown) return;
+            if (currentEvent == null || currentEvent.type != EventType.KeyDown)
+                return;
+
             KeyCode pressedKey = currentEvent.keyCode;
+            if (pressedKey == KeyCode.None)
+                return;
+
+            currentEvent.Use();
             if (pressedKey == KeyCode.Escape)
             {
-                captureActive = false;
-                captureMessage = null;
-                currentEvent.Use();
+                CancelShortcutCapture();
                 return;
             }
-            if (pressedKey == KeyCode.None) return;
-            if (IsSightreadKey(pressedKey) || Array.IndexOf(otherActionKeys, pressedKey) >= 0)
+
+            // 단축키 8개는 모두 서로 달라야 함
+            if (IsShortcutKeyInUse(pressedKey, captureSlot))
             {
-                captureMessage = LocalizedStrings.ShortcutKeysMustDiffer;
-                currentEvent.Use();
+                captureConflict = true;
                 return;
             }
-            key = pressedKey;
-            captureActive = false;
-            captureMessage = null;
-            currentEvent.Use();
+
+            SetShortcutKey(captureSlot, pressedKey);
+            CancelShortcutCapture();
+        }
+
+        private void CancelShortcutCapture()
+        {
+            captureSlot = ShortcutSlot.None;
+            captureConflict = false;
+        }
+
+        private bool IsShortcutKeyInUse(KeyCode key, ShortcutSlot except)
+        {
+            for (ShortcutSlot slot = ShortcutSlot.Common1; slot <= ShortcutSlot.Debug; slot++)
+            {
+                if (slot != except && GetShortcutKey(slot) == key)
+                    return true;
+            }
+            return false;
+        }
+
+        private KeyCode GetShortcutKey(ShortcutSlot slot)
+        {
+            switch (slot)
+            {
+                case ShortcutSlot.Common1: return SightreadKey1;
+                case ShortcutSlot.Common2: return SightreadKey2;
+                case ShortcutSlot.Sightread1: return SightreadKey3;
+                case ShortcutSlot.Sightread2: return SightreadKey4;
+                case ShortcutSlot.Sightread3: return SightreadKey5;
+                case ShortcutSlot.XPlanetGauge: return XPlanetGaugeKey;
+                case ShortcutSlot.NoFail: return NoFailDisableKey;
+                case ShortcutSlot.Debug: return DebugKey2;
+                default: return KeyCode.None;
+            }
+        }
+
+        private void SetShortcutKey(ShortcutSlot slot, KeyCode key)
+        {
+            switch (slot)
+            {
+                case ShortcutSlot.Common1: SightreadKey1 = key; break;
+                case ShortcutSlot.Common2: SightreadKey2 = key; break;
+                case ShortcutSlot.Sightread1: SightreadKey3 = key; break;
+                case ShortcutSlot.Sightread2: SightreadKey4 = key; break;
+                case ShortcutSlot.Sightread3: SightreadKey5 = key; break;
+                case ShortcutSlot.XPlanetGauge: XPlanetGaugeKey = key; break;
+                case ShortcutSlot.NoFail: NoFailDisableKey = key; break;
+                case ShortcutSlot.Debug: DebugKey2 = key; break;
+            }
+        }
+
+        private void ResetShortcutRow(ShortcutSlot firstSlot)
+        {
+            switch (firstSlot)
+            {
+                case ShortcutSlot.Common1:
+                    ResetCommonKeys();
+                    break;
+                case ShortcutSlot.Sightread1:
+                    ResetSightreadActionKeys();
+                    break;
+                case ShortcutSlot.XPlanetGauge:
+                    XPlanetGaugeKey = FindAvailableActionKey(KeyCode.X, DebugKey2, NoFailDisableKey);
+                    break;
+                case ShortcutSlot.NoFail:
+                    NoFailDisableKey = FindAvailableActionKey(KeyCode.N, DebugKey2, XPlanetGaugeKey);
+                    break;
+                case ShortcutSlot.Debug:
+                    DebugKey2 = FindAvailableActionKey(KeyCode.F3, XPlanetGaugeKey, NoFailDisableKey);
+                    break;
+            }
         }
 
         /// 겹치면 디버그 > X > No-Fail 순으로 기존 키 유지

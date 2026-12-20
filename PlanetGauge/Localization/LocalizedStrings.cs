@@ -81,12 +81,10 @@ namespace PlanetGauge
         internal static string GaugePositionCategory { get { return IsKorean ? KoreanStrings.GaugePositionCategory : EnglishStrings.GaugePositionCategory; } }
         internal static string ColorCategory { get { return IsKorean ? KoreanStrings.ColorCategory : EnglishStrings.ColorCategory; } }
         internal static string HealthImage { get { return IsKorean ? KoreanStrings.HealthImage : EnglishStrings.HealthImage; } }
-        internal static string SelectHealthImage { get { return IsKorean ? KoreanStrings.SelectHealthImage : EnglishStrings.SelectHealthImage; } }
-        internal static string ClearHealthImage { get { return IsKorean ? KoreanStrings.ClearHealthImage : EnglishStrings.ClearHealthImage; } }
+        internal static string SelectImage { get { return IsKorean ? KoreanStrings.SelectImage : EnglishStrings.SelectImage; } }
+        internal static string ClearImage { get { return IsKorean ? KoreanStrings.ClearImage : EnglishStrings.ClearImage; } }
         internal static string SelectHealthImageDialog { get { return IsKorean ? KoreanStrings.SelectHealthImageDialog : EnglishStrings.SelectHealthImageDialog; } }
         internal static string FrameImageOptional { get { return IsKorean ? KoreanStrings.FrameImageOptional : EnglishStrings.FrameImageOptional; } }
-        internal static string SelectFrameImage { get { return IsKorean ? KoreanStrings.SelectFrameImage : EnglishStrings.SelectFrameImage; } }
-        internal static string ClearFrameImage { get { return IsKorean ? KoreanStrings.ClearFrameImage : EnglishStrings.ClearFrameImage; } }
         internal static string SelectFrameImageDialog { get { return IsKorean ? KoreanStrings.SelectFrameImageDialog : EnglishStrings.SelectFrameImageDialog; } }
         internal static string FillDirection { get { return IsKorean ? KoreanStrings.FillDirection : EnglishStrings.FillDirection; } }
         internal static string HorizontalFill { get { return IsKorean ? KoreanStrings.HorizontalFill : EnglishStrings.HorizontalFill; } }
@@ -103,26 +101,13 @@ namespace PlanetGauge
         internal static string GaugeValueText { get { return IsKorean ? KoreanStrings.GaugeValueText : EnglishStrings.GaugeValueText; } }
         internal static string TextSize { get { return IsKorean ? KoreanStrings.TextSize : EnglishStrings.TextSize; } }
         internal static string IndependentPosition { get { return IsKorean ? KoreanStrings.IndependentPosition : EnglishStrings.IndependentPosition; } }
-        internal static string TextX { get { return IsKorean ? KoreanStrings.TextX : EnglishStrings.TextX; } }
-        internal static string TextY { get { return IsKorean ? KoreanStrings.TextY : EnglishStrings.TextY; } }
-        internal static string ResetTextPosition { get { return IsKorean ? KoreanStrings.ResetTextPosition : EnglishStrings.ResetTextPosition; } }
         internal static string AttributeText { get { return IsKorean ? KoreanStrings.AttributeText : EnglishStrings.AttributeText; } }
-        internal static string AttributeSize { get { return IsKorean ? KoreanStrings.AttributeSize : EnglishStrings.AttributeSize; } }
-        internal static string AttributeX { get { return IsKorean ? KoreanStrings.AttributeX : EnglishStrings.AttributeX; } }
-        internal static string AttributeY { get { return IsKorean ? KoreanStrings.AttributeY : EnglishStrings.AttributeY; } }
-        internal static string ResetAttributePosition { get { return IsKorean ? KoreanStrings.ResetAttributePosition : EnglishStrings.ResetAttributePosition; } }
         internal static string RateToken { get { return IsKorean ? KoreanStrings.RateToken : EnglishStrings.RateToken; } }
-        internal static string RateSize { get { return IsKorean ? KoreanStrings.RateSize : EnglishStrings.RateSize; } }
-        internal static string RateX { get { return IsKorean ? KoreanStrings.RateX : EnglishStrings.RateX; } }
-        internal static string RateY { get { return IsKorean ? KoreanStrings.RateY : EnglishStrings.RateY; } }
-        internal static string ResetRatePosition { get { return IsKorean ? KoreanStrings.ResetRatePosition : EnglishStrings.ResetRatePosition; } }
-        internal static string Advanced { get { return IsKorean ? KoreanStrings.Advanced : EnglishStrings.Advanced; } }
+        internal static string DisplayOptionsCategory { get { return IsKorean ? KoreanStrings.DisplayOptionsCategory : EnglishStrings.DisplayOptionsCategory; } }
         internal static string ShowDecimalHealth { get { return IsKorean ? KoreanStrings.ShowDecimalHealth : EnglishStrings.ShowDecimalHealth; } }
         internal static string IndependentGaugeValueColor { get { return IsKorean ? KoreanStrings.IndependentGaugeValueColor : EnglishStrings.IndependentGaugeValueColor; } }
         internal static string DisableHudHideAnimation { get { return IsKorean ? KoreanStrings.DisableHudHideAnimation : EnglishStrings.DisableHudHideAnimation; } }
         internal static string DisableResultsHudAnimation { get { return IsKorean ? KoreanStrings.DisableResultsHudAnimation : EnglishStrings.DisableResultsHudAnimation; } }
-        internal static string DisableResultsHudTransparency { get { return IsKorean ? KoreanStrings.DisableResultsHudTransparency : EnglishStrings.DisableResultsHudTransparency; } }
-        internal static string DisableCustomSkinTransparency { get { return IsKorean ? KoreanStrings.DisableCustomSkinTransparency : EnglishStrings.DisableCustomSkinTransparency; } }
         internal static string ResultsTransparencyWarning { get { return IsKorean ? KoreanStrings.ResultsTransparencyWarning : EnglishStrings.ResultsTransparencyWarning; } }
         internal static string FontSettingsCategory { get { return IsKorean ? KoreanStrings.FontSettingsCategory : EnglishStrings.FontSettingsCategory; } }
         internal static string CurrentFontFile { get { return IsKorean ? KoreanStrings.CurrentFontFile : EnglishStrings.CurrentFontFile; } }
@@ -138,7 +123,6 @@ namespace PlanetGauge
         internal static string CustomFontScale { get { return IsKorean ? KoreanStrings.CustomFontScale : EnglishStrings.CustomFontScale; } }
         internal static string ResetCustomFontScale { get { return IsKorean ? KoreanStrings.ResetCustomFontScale : EnglishStrings.ResetCustomFontScale; } }
         internal static string SelectFontFileFirst { get { return IsKorean ? KoreanStrings.SelectFontFileFirst : EnglishStrings.SelectFontFileFirst; } }
-        internal static string FontLoadsWhenEnabled { get { return IsKorean ? KoreanStrings.FontLoadsWhenEnabled : EnglishStrings.FontLoadsWhenEnabled; } }
         internal static string UsingBundledDefaultFont { get { return IsKorean ? KoreanStrings.UsingBundledDefaultFont : EnglishStrings.UsingBundledDefaultFont; } }
         internal static string UsingAdofaiFont { get { return IsKorean ? KoreanStrings.UsingAdofaiFont : EnglishStrings.UsingAdofaiFont; } }
         internal static string CustomFontApplied { get { return IsKorean ? KoreanStrings.CustomFontApplied : EnglishStrings.CustomFontApplied; } }
@@ -153,7 +137,7 @@ namespace PlanetGauge
         internal static string ExportMapSettingsDialog { get { return IsKorean ? KoreanStrings.ExportMapSettingsDialog : EnglishStrings.ExportMapSettingsDialog; } }
         internal static string ImportMapSettingsDialog { get { return IsKorean ? KoreanStrings.ImportMapSettingsDialog : EnglishStrings.ImportMapSettingsDialog; } }
         internal static string PlggFileFilter { get { return IsKorean ? KoreanStrings.PlggFileFilter : EnglishStrings.PlggFileFilter; } }
-        internal static string MapSettingsTransferModDisabled { get { return IsKorean ? KoreanStrings.MapSettingsTransferModDisabled : EnglishStrings.MapSettingsTransferModDisabled; } }
+        internal static string MapSettingsTransferUnsupported { get { return IsKorean ? KoreanStrings.MapSettingsTransferUnsupported : EnglishStrings.MapSettingsTransferUnsupported; } }
         internal static string MapSettingsTransferEditorOnly { get { return IsKorean ? KoreanStrings.MapSettingsTransferEditorOnly : EnglishStrings.MapSettingsTransferEditorOnly; } }
         internal static string MapSettingsTransferPlayModeBlocked { get { return IsKorean ? KoreanStrings.MapSettingsTransferPlayModeBlocked : EnglishStrings.MapSettingsTransferPlayModeBlocked; } }
         internal static string MapSettingsExportNoEvents { get { return IsKorean ? KoreanStrings.MapSettingsExportNoEvents : EnglishStrings.MapSettingsExportNoEvents; } }
@@ -178,40 +162,15 @@ namespace PlanetGauge
         internal static string SightreadMode1Description { get { return IsKorean ? KoreanStrings.SightreadMode1Description : EnglishStrings.SightreadMode1Description; } }
         internal static string SightreadMode2Description { get { return IsKorean ? KoreanStrings.SightreadMode2Description : EnglishStrings.SightreadMode2Description; } }
         internal static string SightreadMode3Description { get { return IsKorean ? KoreanStrings.SightreadMode3Description : EnglishStrings.SightreadMode3Description; } }
-        internal static string SightreadEventOverrideNote { get { return IsKorean ? KoreanStrings.SightreadEventOverrideNote : EnglishStrings.SightreadEventOverrideNote; } }
-        internal static string SightreadShortcut { get { return IsKorean ? KoreanStrings.SightreadShortcut : EnglishStrings.SightreadShortcut; } }
-        internal static string EditCommonKeys { get { return IsKorean ? KoreanStrings.EditCommonKeys : EnglishStrings.EditCommonKeys; } }
-        internal static string CommonPressKey { get { return IsKorean ? KoreanStrings.CommonPressKey : EnglishStrings.CommonPressKey; } }
-        internal static string EditSightreadKeys { get { return IsKorean ? KoreanStrings.EditSightreadKeys : EnglishStrings.EditSightreadKeys; } }
-        internal static string SightreadSetKey { get { return IsKorean ? KoreanStrings.SightreadSetKey : EnglishStrings.SightreadSetKey; } }
-        internal static string SightreadPressKey { get { return IsKorean ? KoreanStrings.SightreadPressKey : EnglishStrings.SightreadPressKey; } }
-        internal static string SightreadKeysMustDiffer { get { return IsKorean ? KoreanStrings.SightreadKeysMustDiffer : EnglishStrings.SightreadKeysMustDiffer; } }
         internal static string ShortcutKeysMustDiffer { get { return IsKorean ? KoreanStrings.ShortcutKeysMustDiffer : EnglishStrings.ShortcutKeysMustDiffer; } }
-        internal static string XPlanetGaugeShortcut { get { return IsKorean ? KoreanStrings.XPlanetGaugeShortcut : EnglishStrings.XPlanetGaugeShortcut; } }
-        internal static string EditXPlanetGaugeKey { get { return IsKorean ? KoreanStrings.EditXPlanetGaugeKey : EnglishStrings.EditXPlanetGaugeKey; } }
-        internal static string XPlanetGaugeSetKey { get { return IsKorean ? KoreanStrings.XPlanetGaugeSetKey : EnglishStrings.XPlanetGaugeSetKey; } }
-        internal static string XPlanetGaugePressKey { get { return IsKorean ? KoreanStrings.XPlanetGaugePressKey : EnglishStrings.XPlanetGaugePressKey; } }
         internal static string NoFailDisableMode { get { return IsKorean ? KoreanStrings.NoFailDisableMode : EnglishStrings.NoFailDisableMode; } }
         internal static string NoFailDisableModeDescription { get { return IsKorean ? KoreanStrings.NoFailDisableModeDescription : EnglishStrings.NoFailDisableModeDescription; } }
-        internal static string NoFailDisableShortcut { get { return IsKorean ? KoreanStrings.NoFailDisableShortcut : EnglishStrings.NoFailDisableShortcut; } }
-        internal static string EditNoFailDisableKey { get { return IsKorean ? KoreanStrings.EditNoFailDisableKey : EnglishStrings.EditNoFailDisableKey; } }
-        internal static string NoFailDisableSetKey { get { return IsKorean ? KoreanStrings.NoFailDisableSetKey : EnglishStrings.NoFailDisableSetKey; } }
-        internal static string NoFailDisablePressKey { get { return IsKorean ? KoreanStrings.NoFailDisablePressKey : EnglishStrings.NoFailDisablePressKey; } }
         internal static string XPlanetGaugeActive { get { return IsAttributeDisplayKorean ? KoreanStrings.XPlanetGaugeActive : EnglishStrings.XPlanetGaugeActive; } }
         internal static string MainGaugeColor { get { return IsKorean ? KoreanStrings.MainGaugeColor : EnglishStrings.MainGaugeColor; } }
         internal static string ResetColor { get { return IsKorean ? KoreanStrings.ResetColor : EnglishStrings.ResetColor; } }
         internal static string GaugeValueColor { get { return IsKorean ? KoreanStrings.GaugeValueColor : EnglishStrings.GaugeValueColor; } }
         internal static string ResetGaugeValueColor { get { return IsKorean ? KoreanStrings.ResetGaugeValueColor : EnglishStrings.ResetGaugeValueColor; } }
-        internal static string DebugShortcut { get { return IsKorean ? KoreanStrings.DebugShortcut : EnglishStrings.DebugShortcut; } }
-        internal static string EditDebugKeys { get { return IsKorean ? KoreanStrings.EditDebugKeys : EnglishStrings.EditDebugKeys; } }
-        internal static string DebugSetKey { get { return IsKorean ? KoreanStrings.DebugSetKey : EnglishStrings.DebugSetKey; } }
-        internal static string DebugPressKey { get { return IsKorean ? KoreanStrings.DebugPressKey : EnglishStrings.DebugPressKey; } }
-        internal static string SetKey1 { get { return IsKorean ? KoreanStrings.SetKey1 : EnglishStrings.SetKey1; } }
-        internal static string SetKey2 { get { return IsKorean ? KoreanStrings.SetKey2 : EnglishStrings.SetKey2; } }
-        internal static string PressKey1 { get { return IsKorean ? KoreanStrings.PressKey1 : EnglishStrings.PressKey1; } }
-        internal static string PressKey2 { get { return IsKorean ? KoreanStrings.PressKey2 : EnglishStrings.PressKey2; } }
         internal static string ResetShortcut { get { return IsKorean ? KoreanStrings.ResetShortcut : EnglishStrings.ResetShortcut; } }
-        internal static string KeysMustDiffer { get { return IsKorean ? KoreanStrings.KeysMustDiffer : EnglishStrings.KeysMustDiffer; } }
         internal static string None { get { return IsKorean ? KoreanStrings.None : EnglishStrings.None; } }
         internal static string PixelUnit { get { return IsKorean ? KoreanStrings.PixelUnit : EnglishStrings.PixelUnit; } }
         internal static string TranslateAttributeDisplay { get { return IsKorean ? KoreanStrings.TranslateAttributeDisplay : EnglishStrings.TranslateAttributeDisplay; } }
@@ -234,7 +193,6 @@ namespace PlanetGauge
         internal static string SupportedGaugeImages { get { return IsKorean ? KoreanStrings.SupportedGaugeImages : EnglishStrings.SupportedGaugeImages; } }
         internal static string FileSelectionFailed { get { return IsKorean ? KoreanStrings.FileSelectionFailed : EnglishStrings.FileSelectionFailed; } }
         internal static string SelectHealthImageFirst { get { return IsKorean ? KoreanStrings.SelectHealthImageFirst : EnglishStrings.SelectHealthImageFirst; } }
-        internal static string SkinLoadsWhenEnabled { get { return IsKorean ? KoreanStrings.SkinLoadsWhenEnabled : EnglishStrings.SkinLoadsWhenEnabled; } }
         internal static string CustomSkinApplied { get { return IsKorean ? KoreanStrings.CustomSkinApplied : EnglishStrings.CustomSkinApplied; } }
         internal static string SkinApplyFailed { get { return IsKorean ? KoreanStrings.SkinApplyFailed : EnglishStrings.SkinApplyFailed; } }
         internal static string UsingDefaultSkin { get { return IsKorean ? KoreanStrings.UsingDefaultSkin : EnglishStrings.UsingDefaultSkin; } }
@@ -274,10 +232,6 @@ namespace PlanetGauge
         internal static string DeltaAdjusted { get { return IsAttributeDisplayKorean ? KoreanStrings.DeltaAdjusted : EnglishStrings.DeltaAdjusted; } }
         internal static string AlwaysShowDeltaRateToken { get { return IsKorean ? KoreanStrings.AlwaysShowDeltaRateToken : EnglishStrings.AlwaysShowDeltaRateToken; } }
         internal static string DeltaRateToken { get { return IsKorean ? KoreanStrings.DeltaRateToken : EnglishStrings.DeltaRateToken; } }
-        internal static string DeltaRateSize { get { return IsKorean ? KoreanStrings.DeltaRateSize : EnglishStrings.DeltaRateSize; } }
-        internal static string DeltaRateX { get { return IsKorean ? KoreanStrings.DeltaRateX : EnglishStrings.DeltaRateX; } }
-        internal static string DeltaRateY { get { return IsKorean ? KoreanStrings.DeltaRateY : EnglishStrings.DeltaRateY; } }
-        internal static string ResetDeltaRatePosition { get { return IsKorean ? KoreanStrings.ResetDeltaRatePosition : EnglishStrings.ResetDeltaRatePosition; } }
         internal static string AttributeModeLabel { get { return IsKorean ? KoreanStrings.AttributeModeLabel : EnglishStrings.AttributeModeLabel; } }
         internal static string AttributeEnabledLabel { get { return IsKorean ? KoreanStrings.AttributeEnabledLabel : EnglishStrings.AttributeEnabledLabel; } }
         internal static string DisableOtherAttributesLabel { get { return IsKorean ? KoreanStrings.DisableOtherAttributesLabel : EnglishStrings.DisableOtherAttributesLabel; } }
@@ -337,5 +291,17 @@ namespace PlanetGauge
         internal static string NoFrameDescription { get { return IsKorean ? KoreanStrings.NoFrameDescription : EnglishStrings.NoFrameDescription; } }
         internal static string FrameDescription { get { return IsKorean ? KoreanStrings.FrameDescription : EnglishStrings.FrameDescription; } }
         internal static string Pending { get { return IsKorean ? KoreanStrings.Pending : EnglishStrings.Pending; } }
+        internal static string ModeOverridesEventsNote { get { return IsKorean ? KoreanStrings.ModeOverridesEventsNote : EnglishStrings.ModeOverridesEventsNote; } }
+        internal static string HudTextCategory { get { return IsKorean ? KoreanStrings.HudTextCategory : EnglishStrings.HudTextCategory; } }
+        internal static string ResetTextLayout { get { return IsKorean ? KoreanStrings.ResetTextLayout : EnglishStrings.ResetTextLayout; } }
+        internal static string ResultsTransparencyLabel { get { return IsKorean ? KoreanStrings.ResultsTransparencyLabel : EnglishStrings.ResultsTransparencyLabel; } }
+        internal static string ResultsTransparencyDefault { get { return IsKorean ? KoreanStrings.ResultsTransparencyDefault : EnglishStrings.ResultsTransparencyDefault; } }
+        internal static string ResultsTransparencySkinOff { get { return IsKorean ? KoreanStrings.ResultsTransparencySkinOff : EnglishStrings.ResultsTransparencySkinOff; } }
+        internal static string ResultsTransparencyAllOff { get { return IsKorean ? KoreanStrings.ResultsTransparencyAllOff : EnglishStrings.ResultsTransparencyAllOff; } }
+        internal static string ShortcutsCategory { get { return IsKorean ? KoreanStrings.ShortcutsCategory : EnglishStrings.ShortcutsCategory; } }
+        internal static string ShortcutEditHint { get { return IsKorean ? KoreanStrings.ShortcutEditHint : EnglishStrings.ShortcutEditHint; } }
+        internal static string ShortcutCommonKeys { get { return IsKorean ? KoreanStrings.ShortcutCommonKeys : EnglishStrings.ShortcutCommonKeys; } }
+        internal static string ShortcutDebug { get { return IsKorean ? KoreanStrings.ShortcutDebug : EnglishStrings.ShortcutDebug; } }
+        internal static string PressNewKey { get { return IsKorean ? KoreanStrings.PressNewKey : EnglishStrings.PressNewKey; } }
     }
 }

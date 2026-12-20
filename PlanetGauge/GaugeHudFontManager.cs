@@ -24,7 +24,6 @@ namespace PlanetGauge
             None,
             FileSelectionFailed,
             SelectFontFileFirst,
-            FontLoadsWhenEnabled,
             UsingBundledDefaultFont,
             UsingAdofaiFont,
             CustomFontApplied,
@@ -205,14 +204,7 @@ namespace PlanetGauge
             if (mode == PlanetGaugeFontMode.Default)
             {
                 if (!Main.IsEnabled)
-                {
-                    if (updateStatusMessage)
-                    {
-                        SetLastMessage(MessageKind.FontLoadsWhenEnabled);
-                    }
-
                     return true;
-                }
 
                 bundledLoadFailed = false;
                 string errorMessage;
@@ -252,14 +244,7 @@ namespace PlanetGauge
             {
                 string fullPath = ValidateFontPath(settings.CustomFontFilePath);
                 if (!Main.IsEnabled)
-                {
-                    if (updateStatusMessage)
-                    {
-                        SetLastMessage(MessageKind.FontLoadsWhenEnabled);
-                    }
-
                     return true;
-                }
 
                 float scale = ResolveCustomFontScale(settings);
                 bool configuredFromDefault;
@@ -873,8 +858,6 @@ namespace PlanetGauge
                         lastMessageArgument);
                 case MessageKind.SelectFontFileFirst:
                     return LocalizedStrings.SelectFontFileFirst;
-                case MessageKind.FontLoadsWhenEnabled:
-                    return LocalizedStrings.FontLoadsWhenEnabled;
                 case MessageKind.UsingBundledDefaultFont:
                     return LocalizedStrings.UsingBundledDefaultFont;
                 case MessageKind.UsingAdofaiFont:

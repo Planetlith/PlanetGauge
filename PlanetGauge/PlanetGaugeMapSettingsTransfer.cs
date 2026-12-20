@@ -175,7 +175,7 @@ namespace PlanetGauge
             switch (reason)
             {
                 case MapSettingsAvailabilityReason.ModDisabled:
-                    return LocalizedStrings.MapSettingsTransferModDisabled;
+                    return LocalizedStrings.MapSettingsTransferUnsupported;
                 case MapSettingsAvailabilityReason.NotInEditor:
                     return LocalizedStrings.MapSettingsTransferEditorOnly;
                 case MapSettingsAvailabilityReason.EditorInPlayMode:
@@ -1401,7 +1401,7 @@ namespace PlanetGauge
                 case StatusKind.None:
                     return string.Empty;
                 case StatusKind.ModDisabled:
-                    return LocalizedStrings.MapSettingsTransferModDisabled;
+                    return LocalizedStrings.MapSettingsTransferUnsupported;
                 case StatusKind.NotInEditor:
                     return LocalizedStrings.MapSettingsTransferEditorOnly;
                 case StatusKind.EditorInPlayMode:

@@ -248,7 +248,6 @@ namespace PlanetGauge
             None,
             FileSelectionFailed,
             SelectHealthImageFirst,
-            SkinLoadsWhenEnabled,
             CustomSkinApplied,
             SkinApplyFailed,
             UsingDefaultSkin
@@ -313,7 +312,6 @@ namespace PlanetGauge
             if (!Main.IsEnabled)
             {
                 settings.CustomGaugeSkinEnabled = true;
-                SetLastMessage(MessageKind.SkinLoadsWhenEnabled);
                 return true;
             }
 
@@ -441,8 +439,6 @@ namespace PlanetGauge
                         lastMessageArgument);
                 case MessageKind.SelectHealthImageFirst:
                     return LocalizedStrings.SelectHealthImageFirst;
-                case MessageKind.SkinLoadsWhenEnabled:
-                    return LocalizedStrings.SkinLoadsWhenEnabled;
                 case MessageKind.CustomSkinApplied:
                     return LocalizedStrings.CustomSkinApplied;
                 case MessageKind.SkinApplyFailed:
