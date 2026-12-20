@@ -185,6 +185,7 @@ namespace PlanetGauge
             ResetSessionState();
             RuntimeHost.DestroyHost();
             GaugeSkinManager.Dispose();
+            GaugeSkinPreview.Dispose();
             GaugeHudFontManager.Dispose();
             PlanetGaugeMapSettingsTransfer.ClearMessages();
             PlanetGaugeConditionalEventRuntime.ClearAll();

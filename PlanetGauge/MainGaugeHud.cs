@@ -28,6 +28,8 @@ namespace PlanetGauge
         private const int HudSortingOrder = short.MaxValue - 1;
 
         internal const float ResultsHudOpacity = 0.3f;
+        // 틀과 체력을 합친 커스텀 스킨에만 적용
+        internal const float SkinResultsOpacity = 0.5f;
 
         private static readonly Vector2 HudReferenceResolution = new Vector2(1920f, 1080f);
         private static readonly Vector2 FallbackMeterSize = new Vector2(BaseBarWidth, 24f);
@@ -150,6 +152,11 @@ namespace PlanetGauge
 
         public void Dispose()
         {
+            if (skinRenderer != null)
+            {
+                skinRenderer.Dispose();
+            }
+
             if (canvasObject != null)
             {
                 UnityEngine.Object.Destroy(canvasObject);
@@ -1141,22 +1148,23 @@ namespace PlanetGauge
                 gaugeGraphic.SetOverlays(showTransition, transitionSegment, warningSegments);
                 if (skinRenderer != null)
                 {
-                    skinRenderer.Update(rootRect, normalizedValue, 0f, 0f);
+                    skinRenderer.Update(
+                        rootRect,
+                        normalizedValue,
+                        0f,
+                        0f,
+                        default(GaugePixelGrid));
                 }
             }
             else
             {
                 gaugeGraphic.SetOverlays(false, default(GaugeOverlaySegment), null);
-                PlanetGaugeSettings skinSettings = Main.Settings;
-                float skinResultsAlpha = skinSettings != null
-                    && skinSettings.DisableCustomSkinResultsTransparency
-                    ? 1f
-                    : GaugeHudVisibilityTransitions.ResultsHudAlpha;
                 skinRenderer.Update(
                     rootRect,
                     normalizedValue,
                     blindfoldAlpha,
-                    GaugeHudVisibilityTransitions.GaugeBarAlpha * skinResultsAlpha);
+                    GaugeHudVisibilityTransitions.GaugeBarAlpha * GetSkinResultsAlpha(),
+                    GetPixelGrid());
             }
 
             double displayValue = Math.Max(0d, GaugeRuntime.Current);
@@ -1192,6 +1200,39 @@ namespace PlanetGauge
                 lastDisplayedValue = formattedValue;
                 valueText.text = formattedValue;
             }
+        }
+
+        private static float GetSkinResultsAlpha()
+        {
+            // 나머지 HUD와 같은 페이드 진행률로 스킨만 다른 목표까지 전환
+            float fade = Mathf.InverseLerp(
+                1f,
+                ResultsHudOpacity,
+                GaugeHudVisibilityTransitions.ResultsHudAlpha);
+            return Mathf.Lerp(1f, SkinResultsOpacity, fade);
+        }
+
+        // Canvas 배율 대신 출력 크기로 계산 / 녹화 해상도가 창과 달라도 맞음
+        private GaugePixelGrid GetPixelGrid()
+        {
+            Vector2 targetSize = GetRenderTargetSize(
+                GetCanvasCamera(canvasObject.GetComponent<Canvas>()));
+            Rect canvasArea = canvasRect.rect;
+            if (canvasArea.width <= 0f)
+            {
+                return default(GaugePixelGrid);
+            }
+
+            float scale = targetSize.x / canvasArea.width;
+            Vector3 center = rootRect.localPosition;
+            return new GaugePixelGrid
+            {
+                Origin = new Vector2(
+                    (center.x - canvasArea.xMin) * scale,
+                    (center.y - canvasArea.yMin) * scale),
+                TargetSize = targetSize,
+                Scale = scale
+            };
         }
 
         private void SetVisible(bool visible)

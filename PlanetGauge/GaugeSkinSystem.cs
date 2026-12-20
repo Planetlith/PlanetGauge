@@ -31,6 +31,16 @@ namespace PlanetGauge
         internal int Width { get { return MaxX - MinX + 1; } }
         internal int Height { get { return MaxY - MinY + 1; } }
 
+        /// 이미지 중심을 원점으로 한 알파 경계
+        internal GaugeSkinRect GetCenteredRect(int imageWidth, int imageHeight)
+        {
+            return new GaugeSkinRect(
+                MinX - imageWidth * 0.5f,
+                MinY - imageHeight * 0.5f,
+                MaxX + 1f - imageWidth * 0.5f,
+                MaxY + 1f - imageHeight * 0.5f);
+        }
+
         public override string ToString()
         {
             return "X=" + MinX + ".." + MaxX
@@ -149,11 +159,7 @@ namespace PlanetGauge
 
         internal GaugeSkinRect GetCenteredAlphaRect(Vector2 offset)
         {
-            return new GaugeSkinRect(
-                AlphaBounds.MinX - Width * 0.5f + offset.x,
-                AlphaBounds.MinY - Height * 0.5f + offset.y,
-                AlphaBounds.MaxX + 1f - Width * 0.5f + offset.x,
-                AlphaBounds.MaxY + 1f - Height * 0.5f + offset.y);
+            return AlphaBounds.GetCenteredRect(Width, Height).Offset(offset);
         }
 
         internal void UpdateAnimation(float time)
@@ -203,6 +209,23 @@ namespace PlanetGauge
             }
             animationFrames = null;
         }
+    }
+
+    /// 텍스처로 만들기 전의 정지 이미지 한 장
+    internal sealed class GaugeSkinStill
+    {
+        internal GaugeSkinStill(Color32[] pixels, int width, int height, GaugeSkinPixelBounds bounds)
+        {
+            Pixels = pixels;
+            Width = width;
+            Height = height;
+            Bounds = bounds;
+        }
+
+        internal Color32[] Pixels { get; }
+        internal int Width { get; }
+        internal int Height { get; }
+        internal GaugeSkinPixelBounds Bounds { get; }
     }
 
     internal sealed class GaugeSkinAsset : IDisposable
@@ -452,9 +475,67 @@ namespace PlanetGauge
             }
         }
 
-        private static GaugeSkinTexture LoadTexture(string path, string label)
+        /// 미리보기용 로드 / GIF는 전체 프레임의 경계를 쓰되 화면은 첫 프레임만
+        internal static GaugeSkinStill LoadStill(string path, string label)
         {
-            string fullPath = Path.GetFullPath(path);
+            string fullPath;
+            ImageFormat format;
+            byte[] bytes = ReadImageFile(path, label, out fullPath, out format);
+            if (format == ImageFormat.Gif)
+            {
+                GaugeSkinGifFrames gif = GaugeSkinGifDecoder.Decode(bytes);
+                return new GaugeSkinStill(
+                    FindFirstVisibleFrame(gif),
+                    gif.Width,
+                    gif.Height,
+                    FindAlphaBounds(gif.Frames, gif.Width, gif.Height, label));
+            }
+
+            Texture2D texture = CreateTexture(label, 2, 2);
+            try
+            {
+                if (!LoadUnityImage(texture, bytes))
+                {
+                    throw new InvalidDataException(LocalizedStrings.Format(
+                        LocalizedStrings.TextureConversionFailed,
+                        label));
+                }
+
+                Color32[] pixels = texture.GetPixels32();
+                return new GaugeSkinStill(
+                    pixels,
+                    texture.width,
+                    texture.height,
+                    FindAlphaBounds(pixels, texture.width, texture.height, label));
+            }
+            finally
+            {
+                UnityEngine.Object.Destroy(texture);
+            }
+        }
+
+        /// 투명하게 시작하는 GIF가 빈 화면으로 보이지 않게 건너뜀
+        internal static Color32[] FindFirstVisibleFrame(GaugeSkinGifFrames gif)
+        {
+            foreach (Color32[] pixels in gif.Frames)
+            {
+                GaugeSkinPixelBounds bounds;
+                if (GaugeSkinPixelBounds.TryFind(new[] { pixels }, gif.Width, gif.Height, out bounds))
+                {
+                    return pixels;
+                }
+            }
+
+            return gif.Frames[0];
+        }
+
+        private static byte[] ReadImageFile(
+            string path,
+            string label,
+            out string fullPath,
+            out ImageFormat format)
+        {
+            fullPath = Path.GetFullPath(path);
             if (!File.Exists(fullPath))
             {
                 throw new FileNotFoundException(
@@ -462,9 +543,15 @@ namespace PlanetGauge
                     fullPath);
             }
 
-            ImageFormat format = GetImageFormat(fullPath, label);
+            format = GetImageFormat(fullPath, label);
+            return File.ReadAllBytes(fullPath);
+        }
 
-            byte[] bytes = File.ReadAllBytes(fullPath);
+        private static GaugeSkinTexture LoadTexture(string path, string label)
+        {
+            string fullPath;
+            ImageFormat format;
+            byte[] bytes = ReadImageFile(path, label, out fullPath, out format);
             if (format == ImageFormat.Gif)
             {
                 GaugeSkinGifFrames gif = GaugeSkinGifDecoder.Decode(bytes);

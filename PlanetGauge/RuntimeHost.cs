@@ -96,8 +96,7 @@ namespace PlanetGauge
             }
 
             bool modifiersHeld = !Main.Settings.IsCapturingShortcut
-                && GetDebugKey(Main.Settings.SightreadKey1)
-                && GetDebugKey(Main.Settings.SightreadKey2);
+                && AreCommonKeysHeld();
             bool debugShortcutIsHeld = modifiersHeld && GetDebugKey(Main.Settings.DebugKey2);
             if (debugShortcutIsHeld && !debugShortcutWasHeld)
             {
@@ -120,6 +119,12 @@ namespace PlanetGauge
             noFailShortcutWasHeld = noFailShortcutIsHeld;
 
             debugHud.Update();
+        }
+
+        internal static bool AreCommonKeysHeld()
+        {
+            return GetDebugKey(Main.Settings.SightreadKey1)
+                && GetDebugKey(Main.Settings.SightreadKey2);
         }
 
         private static bool GetDebugKey(KeyCode key)

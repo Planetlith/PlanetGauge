@@ -118,7 +118,7 @@
     <None Update="Assets\esamanru Bold.ttf">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </None>
-    <None Update="Assets\Gaugeline.png">
+    <None Update="Assets\Gaugeline.png;Assets\SkinSample.png;Assets\SkinGuideHealth.png;Assets\SkinGuideFrame.png;Assets\pgsamplegauge.png;Assets\pgsampleframe.png">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </None>
   </ItemGroup>
@@ -146,7 +146,7 @@
       DestinationFolder="$(ModOutputDir)"
       SkipUnchangedFiles="true" />
     <Copy
-      SourceFiles="$(MSBuildProjectDirectory)\Assets\Gaugeline.png;$(MSBuildProjectDirectory)\Assets\esamanru Bold.ttf"
+      SourceFiles="$(MSBuildProjectDirectory)\Assets\Gaugeline.png;$(MSBuildProjectDirectory)\Assets\SkinSample.png;$(MSBuildProjectDirectory)\Assets\SkinGuideHealth.png;$(MSBuildProjectDirectory)\Assets\SkinGuideFrame.png;$(MSBuildProjectDirectory)\Assets\pgsamplegauge.png;$(MSBuildProjectDirectory)\Assets\pgsampleframe.png;$(MSBuildProjectDirectory)\Assets\esamanru Bold.ttf"
       DestinationFolder="$(ModOutputDir)\Assets"
       SkipUnchangedFiles="true" />
   </Target>

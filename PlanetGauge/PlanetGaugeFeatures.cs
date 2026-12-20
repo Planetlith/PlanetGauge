@@ -14,6 +14,7 @@ namespace PlanetGauge
         private static bool? decorationSkin;
         private static bool? mapSettingsTransfer;
         private static bool? requiredMods;
+        private static bool? editorFloorLock;
 
         internal static bool CustomEvents
         {
@@ -38,6 +39,11 @@ namespace PlanetGauge
         internal static bool RequiredMods
         {
             get { return Check(ref requiredMods, "requiredMods 연동", ValidateRequiredMods); }
+        }
+
+        internal static bool EditorFloorLock
+        {
+            get { return Check(ref editorFloorLock, "단축키 입력 중 길 생성 차단", ValidateEditorFloorLock); }
         }
 
         private static bool Check(ref bool? cache, string featureName, Action validate)
@@ -150,6 +156,14 @@ namespace PlanetGauge
             RequireMethod(typeof(scnEditor), nameof(scnEditor.SaveLevel), null);
             RequireMethod(typeof(scnEditor), nameof(scnEditor.SaveLevelAs), null);
             RequireMethod(typeof(RDEditorUtils), nameof(RDEditorUtils.CheckModsDependency), new[] { typeof(object[]) });
+        }
+
+        private static void ValidateEditorFloorLock()
+        {
+            RequireMethod(
+                typeof(scnEditor),
+                nameof(scnEditor.CreateFloorWithCharOrAngle),
+                new[] { typeof(float), typeof(char), typeof(bool), typeof(bool) });
         }
 
         internal static readonly Type[] ApplyEventParameters =

@@ -10,6 +10,7 @@
         internal const string SettingsVisibility = "설정 보이기/숨기기";
         internal const string GaugePositionCategory = "게이지 레이아웃";
         internal const string ColorCategory = "색상";
+        internal const string SampleImage = "샘플 이미지";
         internal const string HealthImage = "체력 이미지: {0}";
         internal const string SelectImage = "이미지 선택";
         internal const string ClearImage = "이미지 제거";
@@ -38,6 +39,7 @@
         internal const string IndependentGaugeValueColor = "체력 텍스트 색상 변형 끄기";
         internal const string DisableHudHideAnimation = "HUD 숨기기 애니메이션 끄기";
         internal const string DisableResultsHudAnimation = "결과 화면 애니메이션 끄기";
+        internal const string DisableResultsHudTransparency = "결과 화면 반투명화 끄기";
         internal const string ResultsTransparencyWarning = "이 설정은 클리어 화면을 가릴 수 있으며, 일부 기록 인정에 불이익이 생길 수 있습니다.";
         internal const string FontSettingsCategory = "폰트 설정";
         internal const string CurrentFontFile = "현재 폰트 파일: {0}";
@@ -225,12 +227,7 @@
         internal const string ModeOverridesEventsNote = "여기서 켠 모드는 인게임 이벤트 설정보다 우선합니다.";
         internal const string HudTextCategory = "HUD 텍스트";
         internal const string ResetTextLayout = "크기·위치 초기화";
-        internal const string ResultsTransparencyLabel = "결과 화면 반투명화";
-        internal const string ResultsTransparencyDefault = "기본";
-        internal const string ResultsTransparencySkinOff = "스킨 이미지만 끄기";
-        internal const string ResultsTransparencyAllOff = "모두 끄기";
         internal const string ShortcutsCategory = "단축키";
-        internal const string ShortcutEditHint = "모든 단축키는 공통 키 2개 + 동작 키입니다. 키 버튼을 누르고 새 키를 입력하세요.";
         internal const string ShortcutCommonKeys = "공통 키";
         internal const string ShortcutDebug = "디버그 HUD";
         internal const string PressNewKey = "새 키를 입력하세요 (Esc로 취소)";

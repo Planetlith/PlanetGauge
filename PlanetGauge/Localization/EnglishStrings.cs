@@ -10,6 +10,7 @@
         internal const string SettingsVisibility = "Show/hide settings";
         internal const string GaugePositionCategory = "Gauge layout";
         internal const string ColorCategory = "Color";
+        internal const string SampleImage = "Sample image";
         internal const string HealthImage = "Health image: {0}";
         internal const string SelectImage = "Select image";
         internal const string ClearImage = "Clear image";
@@ -38,6 +39,7 @@
         internal const string IndependentGaugeValueColor = "Keep gauge value text color independent of SetPlanetGauge attributes";
         internal const string DisableHudHideAnimation = "Turn off HUD hide animation";
         internal const string DisableResultsHudAnimation = "Turn off results screen animation";
+        internal const string DisableResultsHudTransparency = "Turn off results screen transparency";
         internal const string ResultsTransparencyWarning = "This setting may obscure the results screen and may affect eligibility for some records.";
         internal const string FontSettingsCategory = "Font settings";
         internal const string CurrentFontFile = "Current font file: {0}";
@@ -229,12 +231,7 @@
         internal const string ModeOverridesEventsNote = "Modes turned on here take priority over in-game event settings.";
         internal const string HudTextCategory = "HUD text";
         internal const string ResetTextLayout = "Reset size & position";
-        internal const string ResultsTransparencyLabel = "Results screen transparency";
-        internal const string ResultsTransparencyDefault = "Default";
-        internal const string ResultsTransparencySkinOff = "Off for skin images";
-        internal const string ResultsTransparencyAllOff = "Off for all";
         internal const string ShortcutsCategory = "Shortcuts";
-        internal const string ShortcutEditHint = "Every shortcut is the two shared keys + an action key. Click a key button, then press the new key.";
         internal const string ShortcutCommonKeys = "Shared keys";
         internal const string ShortcutDebug = "Debug HUD";
         internal const string PressNewKey = "Press the new key (Escape to cancel)";

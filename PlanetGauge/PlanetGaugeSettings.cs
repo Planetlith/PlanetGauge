@@ -10,6 +10,7 @@ namespace PlanetGauge
     public sealed class PlanetGaugeSettings : UnityModManager.ModSettings
     {
         private const float FrameOffsetLimit = 4096f;
+        private const float SkinImageColumnWidth = 390f;
         private const int CurrentHudTextDefaultsVersion = 2;
         private const int CurrentEditorGuideVersion = 1;
         private const float DefaultMainGaugeWidthPercent = 55f;
@@ -70,10 +71,10 @@ namespace PlanetGauge
         private int hudTextTarget;
         private string[] hudTextTargetLabels;
         private int hudTextTargetLabelsRevision = -1;
-        private string[] resultsTransparencyLabels;
-        private int resultsTransparencyLabelsRevision = -1;
         private GUIStyle categoryHeadingStyle;
         private GUISkin categoryHeadingSkin;
+        private GUIStyle boldLabelStyle;
+        private GUISkin boldLabelSkin;
         private GUIStyle plainLabelStyle;
         private GUISkin plainLabelSkin;
 
@@ -130,7 +131,6 @@ namespace PlanetGauge
         public string CustomFontFilePath = string.Empty;
 
         public bool CustomGaugeSkinEnabled;
-        public bool DisableCustomSkinResultsTransparency;
         public bool MapSettingsTransferVisible;
         public bool CustomSkinSettingsVisible;
         public bool GaugePositionSettingsVisible;
@@ -305,6 +305,12 @@ namespace PlanetGauge
 
         private void DrawCustomSkinSection()
         {
+            GUILayout.Label(LocalizedStrings.SampleImage, GetBoldLabelStyle());
+            GaugeSkinPreview.DrawSample(this);
+            GUILayout.Space(6f);
+
+            GUILayout.BeginHorizontal();
+            GUILayout.BeginVertical(GUILayout.Width(SkinImageColumnWidth));
             GUILayout.Label(LocalizedStrings.Format(
                 LocalizedStrings.HealthImage,
                 GetDisplayFileName(HealthSkinImagePath)));
@@ -314,6 +320,7 @@ namespace PlanetGauge
                 HealthSkinImagePath = GaugeSkinManager.PickImage(
                     HealthSkinImagePath,
                     LocalizedStrings.SelectHealthImageDialog);
+                GaugeSkinPreview.Reload();
             }
             if (GUILayout.Button(LocalizedStrings.ClearImage, GUILayout.Width(160f)))
             {
@@ -321,7 +328,13 @@ namespace PlanetGauge
                 GaugeSkinManager.ResetToDefault(this);
             }
             GUILayout.EndHorizontal();
+            GUILayout.EndVertical();
+            GaugeSkinPreview.DrawHealthGuide();
+            GUILayout.FlexibleSpace();
+            GUILayout.EndHorizontal();
 
+            GUILayout.BeginHorizontal();
+            GUILayout.BeginVertical(GUILayout.Width(SkinImageColumnWidth));
             GUILayout.Label(LocalizedStrings.Format(
                 LocalizedStrings.FrameImageOptional,
                 GetDisplayFileName(FrameSkinImagePath)));
@@ -342,6 +355,7 @@ namespace PlanetGauge
                     frameOffsetYInput = null;
                 }
                 FrameSkinImagePath = selectedFramePath;
+                GaugeSkinPreview.Reload();
             }
             if (GUILayout.Button(LocalizedStrings.ClearImage, GUILayout.Width(160f)))
             {
@@ -356,6 +370,10 @@ namespace PlanetGauge
                     GaugeSkinManager.TryApply(this, true);
                 }
             }
+            GUILayout.EndHorizontal();
+            GUILayout.EndVertical();
+            GaugeSkinPreview.DrawFrameGuide();
+            GUILayout.FlexibleSpace();
             GUILayout.EndHorizontal();
 
             GUILayout.Label(LocalizedStrings.FillDirection);
@@ -391,6 +409,7 @@ namespace PlanetGauge
             if (GUILayout.Button(LocalizedStrings.ApplyCustomSkin, GUILayout.Width(180f)))
             {
                 GaugeSkinManager.TryApply(this, true);
+                GaugeSkinPreview.Reload();
             }
             if (GUILayout.Button(LocalizedStrings.UseDefaultSkin, GUILayout.Width(180f)))
             {
@@ -637,19 +656,10 @@ namespace PlanetGauge
             DisableResultsHudAnimation = GUILayout.Toggle(
                 DisableResultsHudAnimation,
                 LocalizedStrings.DisableResultsHudAnimation);
-
-            // 저장 필드 2개를 기본 / 스킨 이미지만 / 전체 3지선다로 표시
-            GUILayout.Space(6f);
-            GUILayout.Label(LocalizedStrings.ResultsTransparencyLabel);
-            RefreshResultsTransparencyLabels();
-            int current = DisableResultsHudTransparency ? 2 : DisableCustomSkinResultsTransparency ? 1 : 0;
-            int next = GUILayout.SelectionGrid(current, resultsTransparencyLabels, 3, GUILayout.Width(420f));
-            if (next != current)
-            {
-                DisableResultsHudTransparency = next == 2;
-                DisableCustomSkinResultsTransparency = next == 1;
-            }
-            DrawResultsTransparencyWarning(next != 0);
+            DisableResultsHudTransparency = GUILayout.Toggle(
+                DisableResultsHudTransparency,
+                LocalizedStrings.DisableResultsHudTransparency);
+            DrawResultsTransparencyWarning(DisableResultsHudTransparency);
         }
 
         private void RefreshHudTextTargetLabels()
@@ -665,21 +675,6 @@ namespace PlanetGauge
                 LocalizedStrings.DeltaRateToken
             };
             hudTextTargetLabelsRevision = LocalizedStrings.Revision;
-        }
-
-        private void RefreshResultsTransparencyLabels()
-        {
-            if (resultsTransparencyLabels != null
-                && resultsTransparencyLabelsRevision == LocalizedStrings.Revision)
-                return;
-
-            resultsTransparencyLabels = new[]
-            {
-                LocalizedStrings.ResultsTransparencyDefault,
-                LocalizedStrings.ResultsTransparencySkinOff,
-                LocalizedStrings.ResultsTransparencyAllOff
-            };
-            resultsTransparencyLabelsRevision = LocalizedStrings.Revision;
         }
 
         private void DrawColorSection()
@@ -1150,6 +1145,18 @@ namespace PlanetGauge
             return visible;
         }
 
+        private GUIStyle GetBoldLabelStyle()
+        {
+            if (boldLabelStyle == null || boldLabelSkin != GUI.skin)
+            {
+                boldLabelSkin = GUI.skin;
+                boldLabelStyle = new GUIStyle(GUI.skin.label);
+                boldLabelStyle.fontStyle = FontStyle.Bold;
+            }
+
+            return boldLabelStyle;
+        }
+
         private GUIStyle GetPlainLabelStyle()
         {
             if (plainLabelStyle == null || plainLabelSkin != GUI.skin)
@@ -1242,8 +1249,6 @@ namespace PlanetGauge
 
         private void DrawShortcutsSection()
         {
-            GUILayout.Label(LocalizedStrings.ShortcutEditHint);
-            GUILayout.Space(4f);
             DrawShortcutRow(LocalizedStrings.ShortcutCommonKeys, false, ShortcutSlot.Common1, ShortcutSlot.Common2);
             DrawShortcutRow(LocalizedStrings.XPlanetGaugeMode, true, ShortcutSlot.XPlanetGauge);
             DrawShortcutRow(LocalizedStrings.NoFailDisableMode, true, ShortcutSlot.NoFail);

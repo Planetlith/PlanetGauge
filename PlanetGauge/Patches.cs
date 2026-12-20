@@ -82,6 +82,27 @@ namespace PlanetGauge
         }
     }
 
+    // 공용 단축키를 누른 동안 동작 키가 길 생성 키로도 처리되지 않게 막음
+    [HarmonyPatch(
+        typeof(scnEditor),
+        nameof(scnEditor.CreateFloorWithCharOrAngle),
+        typeof(float),
+        typeof(char),
+        typeof(bool),
+        typeof(bool))]
+    internal static class EditorFloorCreationPatch
+    {
+        private static bool Prepare()
+        {
+            return PlanetGaugeFeatures.EditorFloorLock;
+        }
+
+        private static bool Prefix()
+        {
+            return !Main.IsEnabled || !RuntimeHost.AreCommonKeysHeld();
+        }
+    }
+
     [HarmonyPatch(typeof(scnEditor), nameof(scnEditor.SwitchToEditMode))]
     internal static class EditorSwitchToEditModePatch
     {

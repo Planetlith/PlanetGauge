@@ -1,3 +1,4 @@
+using System;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -5,7 +6,7 @@ namespace PlanetGauge
 {
     internal sealed class GaugeSkinLayerGraphic : MaskableGraphic
     {
-        private Texture2D layerTexture;
+        private Texture layerTexture;
         private Rect localRect;
         private Rect uvRect;
 
@@ -20,7 +21,7 @@ namespace PlanetGauge
             raycastTarget = false;
         }
 
-        internal void SetLayer(Texture2D texture, Rect destination, Rect uv, Color tint)
+        internal void SetLayer(Texture texture, Rect destination, Rect uv, Color tint)
         {
             if (layerTexture == texture
                 && RectApproximately(localRect, destination)
@@ -86,12 +87,16 @@ namespace PlanetGauge
         }
     }
 
-    internal sealed class GaugeSkinRenderer
+    internal sealed class GaugeSkinRenderer : IDisposable
     {
+        private static readonly Rect FullUv = new Rect(0f, 0f, 1f, 1f);
+
         private readonly GameObject layerRootObject;
-        private readonly GaugeSkinLayerGraphic healthGraphic;
-        private readonly GaugeSkinLayerGraphic frameGraphic;
-        private readonly GaugeSkinLayerGraphic blindfoldGraphic;
+        private readonly GaugeSkinCompositor compositor;
+        // 뒤에서 앞으로: 프레임 / 체력 / Blindfold
+        private readonly GaugeSkinLayer[] layers = new GaugeSkinLayer[3];
+        private readonly GaugeSkinLayerGraphic[] layerGraphics;
+        private readonly GaugeSkinLayerGraphic compositeGraphic;
 
         internal GaugeSkinRenderer(Transform parent)
         {
@@ -101,32 +106,41 @@ namespace PlanetGauge
             layerRootObject.transform.SetParent(parent, false);
             Stretch(layerRootObject.GetComponent<RectTransform>());
 
-            // 형제 순서: 프레임 뒤 / 체력 앞
-            frameGraphic = CreateLayerGraphic(
-                "PlanetGauge.SkinFrame",
+            // 형제 순서가 곧 그리는 순서
+            layerGraphics = new[]
+            {
+                CreateLayerGraphic("PlanetGauge.SkinFrame", layerRootObject.transform),
+                CreateLayerGraphic("PlanetGauge.SkinHealth", layerRootObject.transform),
+                CreateLayerGraphic("PlanetGauge.SkinBlindfold", layerRootObject.transform)
+            };
+            compositeGraphic = CreateLayerGraphic(
+                "PlanetGauge.SkinComposite",
                 layerRootObject.transform);
-            healthGraphic = CreateLayerGraphic(
-                "PlanetGauge.SkinHealth",
-                layerRootObject.transform);
-            blindfoldGraphic = CreateLayerGraphic(
-                "PlanetGauge.SkinBlindfold",
-                layerRootObject.transform);
+            compositor = new GaugeSkinCompositor();
+            if (compositor.DisplayMaterial != null)
+            {
+                compositeGraphic.material = compositor.DisplayMaterial;
+            }
 
             SetActive(false);
+        }
+
+        public void Dispose()
+        {
+            compositor.Dispose();
         }
 
         internal void Update(
             RectTransform rootRect,
             float progress,
             float blindfoldOpacity,
-            float barAlpha)
+            float barAlpha,
+            GaugePixelGrid pixelGrid)
         {
             GaugeSkinAsset skin = GaugeSkinManager.Current;
             if (skin == null || rootRect == null)
             {
-                healthGraphic.ClearLayer();
-                frameGraphic.ClearLayer();
-                blindfoldGraphic.ClearLayer();
+                ClearLayers();
                 SetActive(false);
                 return;
             }
@@ -139,6 +153,16 @@ namespace PlanetGauge
             }
 
             SetActive(true);
+            FillLayers(skin, rootRect, progress, blindfoldOpacity);
+            DrawLayers(Mathf.Clamp01(barAlpha), pixelGrid);
+        }
+
+        private void FillLayers(
+            GaugeSkinAsset skin,
+            RectTransform rootRect,
+            float progress,
+            float blindfoldOpacity)
+        {
             float contentWidth = Mathf.Max(0.0001f, skin.ContentRect.Width);
             float pixelsToLocal = rootRect.rect.width / contentWidth;
             float clampedProgress = Mathf.Clamp01(progress);
@@ -164,62 +188,105 @@ namespace PlanetGauge
                 healthUv.width *= clampedProgress;
             }
 
-            float clampedAlpha = Mathf.Clamp01(barAlpha);
-            float clampedBlindfoldOpacity = Mathf.Clamp01(blindfoldOpacity);
-            if (clampedBlindfoldOpacity >= 0.999f)
-            {
-                // 반투명 PNG에 현재 체력 경계가 비치지 않게 실제 채움 레이어 제거
-                healthGraphic.ClearLayer();
-            }
-            else
-            {
-                Color healthTint = Color.white;
-                healthTint.a = clampedAlpha;
-                healthGraphic.SetLayer(
-                    skin.Health.Texture,
-                    ToLocalRect(visibleHealth, skin.ContentRect, pixelsToLocal),
-                    healthUv,
-                    healthTint);
-            }
-
-            if (clampedBlindfoldOpacity <= 0f)
-            {
-                blindfoldGraphic.ClearLayer();
-            }
-            else
-            {
-                Color blindfoldTint = Color.black;
-                blindfoldTint.a = clampedAlpha * clampedBlindfoldOpacity;
-                blindfoldGraphic.SetLayer(
-                    skin.Health.Texture,
-                    ToLocalRect(skin.HealthRect, skin.ContentRect, pixelsToLocal),
-                    GetUvRect(skin.Health),
-                    blindfoldTint);
-            }
-
-            if (skin.Frame == null)
-            {
-                frameGraphic.ClearLayer();
-            }
-            else
-            {
-                Color frameTint = Color.white;
-                frameTint.a = clampedAlpha;
-                PlanetGaugeSettings settings = Main.Settings;
-                Vector2 frameOffset = settings == null
-                    ? Vector2.zero
-                    : new Vector2(
-                        settings.FrameSkinOffsetX,
-                        settings.FrameSkinOffsetY);
-                frameGraphic.SetLayer(
-                    skin.Frame.Texture,
-                    ToLocalRect(
+            PlanetGaugeSettings settings = Main.Settings;
+            Vector2 frameOffset = settings == null
+                ? Vector2.zero
+                : new Vector2(
+                    settings.FrameSkinOffsetX,
+                    settings.FrameSkinOffsetY);
+            layers[0] = skin.Frame == null
+                ? default(GaugeSkinLayer)
+                : new GaugeSkinLayer
+                {
+                    Texture = skin.Frame.Texture,
+                    Destination = ToLocalRect(
                         skin.FrameRect.Offset(frameOffset),
                         skin.ContentRect,
                         pixelsToLocal),
-                    GetUvRect(skin.Frame),
-                    frameTint);
+                    Uv = GetUvRect(skin.Frame),
+                    Tint = Color.white
+                };
+
+            float clampedBlindfoldOpacity = Mathf.Clamp01(blindfoldOpacity);
+            // 반투명 PNG에 현재 체력 경계가 비치지 않게 실제 채움 레이어 제거
+            layers[1] = clampedBlindfoldOpacity >= 0.999f
+                ? default(GaugeSkinLayer)
+                : new GaugeSkinLayer
+                {
+                    Texture = skin.Health.Texture,
+                    Destination = ToLocalRect(visibleHealth, skin.ContentRect, pixelsToLocal),
+                    Uv = healthUv,
+                    Tint = Color.white
+                };
+            layers[2] = new GaugeSkinLayer
+            {
+                Texture = skin.Health.Texture,
+                Destination = ToLocalRect(skin.HealthRect, skin.ContentRect, pixelsToLocal),
+                Uv = GetUvRect(skin.Health),
+                Tint = new Color(0f, 0f, 0f, clampedBlindfoldOpacity)
+            };
+        }
+
+        private void DrawLayers(float alpha, GaugePixelGrid pixelGrid)
+        {
+            int visibleCount = 0;
+            for (int i = 0; i < layers.Length; i++)
+            {
+                visibleCount += layers[i].IsVisible ? 1 : 0;
             }
+
+            // 겹친 채로 반투명할 때만 합성 / 불투명하면 결과가 같아 그대로 그림
+            Texture composite;
+            Rect destination;
+            if (alpha > 0f
+                && alpha < 0.999f
+                && visibleCount > 1
+                && compositor.TryCompose(layers, pixelGrid, out composite, out destination))
+            {
+                for (int i = 0; i < layerGraphics.Length; i++)
+                {
+                    layerGraphics[i].ClearLayer();
+                }
+
+                compositeGraphic.SetLayer(
+                    composite,
+                    destination,
+                    FullUv,
+                    GaugeSkinCompositor.GetDisplayTint(alpha));
+                return;
+            }
+
+            compositeGraphic.ClearLayer();
+            compositor.Release();
+            for (int i = 0; i < layers.Length; i++)
+            {
+                if (!layers[i].IsVisible)
+                {
+                    layerGraphics[i].ClearLayer();
+                    continue;
+                }
+
+                Color tint = layers[i].Tint;
+                tint.a *= alpha;
+                layerGraphics[i].SetLayer(
+                    layers[i].Texture,
+                    layers[i].Destination,
+                    layers[i].Uv,
+                    tint);
+            }
+        }
+
+        private void ClearLayers()
+        {
+            for (int i = 0; i < layerGraphics.Length; i++)
+            {
+                // 파괴된 스킨 텍스처를 붙잡지 않게 비움
+                layers[i] = default(GaugeSkinLayer);
+                layerGraphics[i].ClearLayer();
+            }
+
+            compositeGraphic.ClearLayer();
+            compositor.Release();
         }
 
         internal void SetVisible(bool visible)

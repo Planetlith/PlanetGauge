@@ -80,6 +80,7 @@ namespace PlanetGauge
         internal static string SettingsVisibility { get { return IsKorean ? KoreanStrings.SettingsVisibility : EnglishStrings.SettingsVisibility; } }
         internal static string GaugePositionCategory { get { return IsKorean ? KoreanStrings.GaugePositionCategory : EnglishStrings.GaugePositionCategory; } }
         internal static string ColorCategory { get { return IsKorean ? KoreanStrings.ColorCategory : EnglishStrings.ColorCategory; } }
+        internal static string SampleImage { get { return IsKorean ? KoreanStrings.SampleImage : EnglishStrings.SampleImage; } }
         internal static string HealthImage { get { return IsKorean ? KoreanStrings.HealthImage : EnglishStrings.HealthImage; } }
         internal static string SelectImage { get { return IsKorean ? KoreanStrings.SelectImage : EnglishStrings.SelectImage; } }
         internal static string ClearImage { get { return IsKorean ? KoreanStrings.ClearImage : EnglishStrings.ClearImage; } }
@@ -108,6 +109,7 @@ namespace PlanetGauge
         internal static string IndependentGaugeValueColor { get { return IsKorean ? KoreanStrings.IndependentGaugeValueColor : EnglishStrings.IndependentGaugeValueColor; } }
         internal static string DisableHudHideAnimation { get { return IsKorean ? KoreanStrings.DisableHudHideAnimation : EnglishStrings.DisableHudHideAnimation; } }
         internal static string DisableResultsHudAnimation { get { return IsKorean ? KoreanStrings.DisableResultsHudAnimation : EnglishStrings.DisableResultsHudAnimation; } }
+        internal static string DisableResultsHudTransparency { get { return IsKorean ? KoreanStrings.DisableResultsHudTransparency : EnglishStrings.DisableResultsHudTransparency; } }
         internal static string ResultsTransparencyWarning { get { return IsKorean ? KoreanStrings.ResultsTransparencyWarning : EnglishStrings.ResultsTransparencyWarning; } }
         internal static string FontSettingsCategory { get { return IsKorean ? KoreanStrings.FontSettingsCategory : EnglishStrings.FontSettingsCategory; } }
         internal static string CurrentFontFile { get { return IsKorean ? KoreanStrings.CurrentFontFile : EnglishStrings.CurrentFontFile; } }
@@ -294,12 +296,7 @@ namespace PlanetGauge
         internal static string ModeOverridesEventsNote { get { return IsKorean ? KoreanStrings.ModeOverridesEventsNote : EnglishStrings.ModeOverridesEventsNote; } }
         internal static string HudTextCategory { get { return IsKorean ? KoreanStrings.HudTextCategory : EnglishStrings.HudTextCategory; } }
         internal static string ResetTextLayout { get { return IsKorean ? KoreanStrings.ResetTextLayout : EnglishStrings.ResetTextLayout; } }
-        internal static string ResultsTransparencyLabel { get { return IsKorean ? KoreanStrings.ResultsTransparencyLabel : EnglishStrings.ResultsTransparencyLabel; } }
-        internal static string ResultsTransparencyDefault { get { return IsKorean ? KoreanStrings.ResultsTransparencyDefault : EnglishStrings.ResultsTransparencyDefault; } }
-        internal static string ResultsTransparencySkinOff { get { return IsKorean ? KoreanStrings.ResultsTransparencySkinOff : EnglishStrings.ResultsTransparencySkinOff; } }
-        internal static string ResultsTransparencyAllOff { get { return IsKorean ? KoreanStrings.ResultsTransparencyAllOff : EnglishStrings.ResultsTransparencyAllOff; } }
         internal static string ShortcutsCategory { get { return IsKorean ? KoreanStrings.ShortcutsCategory : EnglishStrings.ShortcutsCategory; } }
-        internal static string ShortcutEditHint { get { return IsKorean ? KoreanStrings.ShortcutEditHint : EnglishStrings.ShortcutEditHint; } }
         internal static string ShortcutCommonKeys { get { return IsKorean ? KoreanStrings.ShortcutCommonKeys : EnglishStrings.ShortcutCommonKeys; } }
         internal static string ShortcutDebug { get { return IsKorean ? KoreanStrings.ShortcutDebug : EnglishStrings.ShortcutDebug; } }
         internal static string PressNewKey { get { return IsKorean ? KoreanStrings.PressNewKey : EnglishStrings.PressNewKey; } }
