@@ -29,7 +29,7 @@ MOD SHOWCASE - https://youtu.be/jrgMGzteOiA
 - 매우 빠름(Too Early) - -3 
 - 과부하(Overload | Fail Trigger) - -6
 - 놓침 (Miss | Fail Trigger) - -6
-- 정확(초정확이 아닌 정확) - -0.1 | X-PlanetGauge 활성화 시에만 적용
+- 정확(초정확이 아닌 정확) - -0.2 | X-PlanetGauge 활성화 시에만 적용
   
 해당 수치는 변동될 수 있습니다.
 
