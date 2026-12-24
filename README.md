@@ -5,8 +5,12 @@ ADOFAI에 체력 시스템을 추가합니다.
 
 # SHOWCASE
 
-MOD SHOWCASE - https://youtu.be/jrgMGzteOiA
+https://youtu.be/9wnumJ3Zu3s
 
+
+더 자세한 설명은 Notion 링크를 참조해주세요.
+- [한국어 가이드](https://app.notion.com/p/Planetgauge-43eed353433f80c09c3dc0589c150e1b?source=copy_link)
+- [English Guide](https://app.notion.com/p/Planetgauge-English-Guide-43eed353433f80479e9adc70c86f3462?source=copy_link)
 # 기능
 - PlanetGauge 설정 - 커스텀 이벤트
 - Gauge Attributes - 특수 속성(with PlanetGauge 설정)
