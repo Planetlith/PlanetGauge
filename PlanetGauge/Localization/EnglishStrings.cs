@@ -63,7 +63,7 @@
         internal const string FontFileInvalidExtension = "Font file must be .ttf, .otf, or .ttc.";
         internal const string FontAssetCreationFailed = "Could not create a TextMeshPro font asset from the selected font file.";
         internal const string MapSettingsTransferCategory = ".plgg sharing";
-        internal const string MapSettingsTransferNotice = "Share the editor-wide .plgg data.";
+        internal const string MapSettingsTransferNotice = "Importing a plgg replaces Planetgauge events across the entire editor.";
         internal const string ExportMapSettingsButton = "Export map settings";
         internal const string ImportMapSettingsButton = "Import map settings";
         internal const string ExportMapSettingsDialog = "Export PlanetGauge map settings";
@@ -72,7 +72,7 @@
         internal const string MapSettingsTransferUnsupported = "Unavailable in this game version.";
         internal const string MapSettingsTransferEditorOnly = "Note: Works only in level editor edit mode.";
         internal const string MapSettingsTransferPlayModeBlocked = "Return to edit mode.";
-        internal const string MapSettingsExportNoEvents = "Export cancelled: there is no .plgg data.";
+        internal const string MapSettingsExportNoEvents = "Export cancelled: there is no Planetgauge attribute data in the map.";
         internal const string MapSettingsExportSucceeded = "Exported {1} event(s) to {0}.";
         internal const string MapSettingsExportFailed = "Export failed: {0}";
         internal const string MapSettingsImportSucceeded = "Imported {1} event(s) from {0}.";

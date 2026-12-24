@@ -63,7 +63,7 @@
         internal const string FontFileInvalidExtension = "폰트 파일의 확장자는 .ttf, .otf 또는 .ttc여야 합니다.";
         internal const string FontAssetCreationFailed = "선택한 폰트 파일로 TextMeshPro 폰트 에셋을 생성하지 못했습니다.";
         internal const string MapSettingsTransferCategory = ".plgg 공유";
-        internal const string MapSettingsTransferNotice = "에디터 전역의 .plgg 데이터를 공유할 수 있습니다.";
+        internal const string MapSettingsTransferNotice = "plgg 가져오기는 에디터 전역의 Planetgauge 이벤트를 교체합니다.";
         internal const string ExportMapSettingsButton = "맵 설정 내보내기 (Export)";
         internal const string ImportMapSettingsButton = "맵 설정 가져오기 (Import)";
         internal const string ExportMapSettingsDialog = "PlanetGauge 맵 설정 내보내기";
@@ -72,7 +72,7 @@
         internal const string MapSettingsTransferUnsupported = "이 게임 버전에서는 사용할 수 없습니다.";
         internal const string MapSettingsTransferEditorOnly = "주의: 레벨 에디터 편집 모드에서만 작동합니다.";
         internal const string MapSettingsTransferPlayModeBlocked = "편집 모드로 돌아가세요.";
-        internal const string MapSettingsExportNoEvents = ".plgg 데이터가 없어 내보내기를 취소했습니다.";
+        internal const string MapSettingsExportNoEvents = "내보내기 취소: Planetgauge 속성 데이터가 맵 내에 없습니다.";
         internal const string MapSettingsExportSucceeded = "내보내기 완료: {0} ({1}개 이벤트)";
         internal const string MapSettingsExportFailed = "내보내기 실패: {0}";
         internal const string MapSettingsImportSucceeded = "가져오기 완료: {0} ({1}개 이벤트 적용)";

@@ -40,6 +40,7 @@ namespace PlanetGauge
         private string[] fontModeLabels;
         private int fontModeLabelsRevision = -1;
 
+        private GaugeSkinSelection skinSelection;
         private string frameOffsetXInput;
         private string frameOffsetYInput;
         private string mainGaugeOffsetXInput;
@@ -305,27 +306,28 @@ namespace PlanetGauge
 
         private void DrawCustomSkinSection()
         {
+            GaugeSkinSelection skin = skinSelection
+                ?? (skinSelection = GaugeSkinSelection.From(this));
             GUILayout.Label(LocalizedStrings.SampleImage, GetBoldLabelStyle());
-            GaugeSkinPreview.DrawSample(this);
+            GaugeSkinPreview.DrawSample(skin);
             GUILayout.Space(6f);
 
             GUILayout.BeginHorizontal();
             GUILayout.BeginVertical(GUILayout.Width(SkinImageColumnWidth));
             GUILayout.Label(LocalizedStrings.Format(
                 LocalizedStrings.HealthImage,
-                GetDisplayFileName(HealthSkinImagePath)));
+                GetDisplayFileName(skin.HealthPath)));
             GUILayout.BeginHorizontal();
             if (GUILayout.Button(LocalizedStrings.SelectImage, GUILayout.Width(180f)))
             {
-                HealthSkinImagePath = GaugeSkinManager.PickImage(
-                    HealthSkinImagePath,
+                skin.HealthPath = GaugeSkinManager.PickImage(
+                    skin.HealthPath,
                     LocalizedStrings.SelectHealthImageDialog);
                 GaugeSkinPreview.Reload();
             }
             if (GUILayout.Button(LocalizedStrings.ClearImage, GUILayout.Width(160f)))
             {
-                HealthSkinImagePath = string.Empty;
-                GaugeSkinManager.ResetToDefault(this);
+                skin.HealthPath = string.Empty;
             }
             GUILayout.EndHorizontal();
             GUILayout.EndVertical();
@@ -337,38 +339,33 @@ namespace PlanetGauge
             GUILayout.BeginVertical(GUILayout.Width(SkinImageColumnWidth));
             GUILayout.Label(LocalizedStrings.Format(
                 LocalizedStrings.FrameImageOptional,
-                GetDisplayFileName(FrameSkinImagePath)));
+                GetDisplayFileName(skin.FramePath)));
             GUILayout.BeginHorizontal();
             if (GUILayout.Button(LocalizedStrings.SelectImage, GUILayout.Width(180f)))
             {
                 string selectedFramePath = GaugeSkinManager.PickImage(
-                    FrameSkinImagePath,
+                    skin.FramePath,
                     LocalizedStrings.SelectFrameImageDialog);
                 if (!string.Equals(
-                    FrameSkinImagePath,
+                    skin.FramePath,
                     selectedFramePath,
                     StringComparison.OrdinalIgnoreCase))
                 {
-                    FrameSkinOffsetX = 0f;
-                    FrameSkinOffsetY = 0f;
+                    skin.FrameOffsetX = 0f;
+                    skin.FrameOffsetY = 0f;
                     frameOffsetXInput = null;
                     frameOffsetYInput = null;
                 }
-                FrameSkinImagePath = selectedFramePath;
+                skin.FramePath = selectedFramePath;
                 GaugeSkinPreview.Reload();
             }
             if (GUILayout.Button(LocalizedStrings.ClearImage, GUILayout.Width(160f)))
             {
-                FrameSkinImagePath = string.Empty;
-                FrameSkinOffsetX = 0f;
-                FrameSkinOffsetY = 0f;
+                skin.FramePath = string.Empty;
+                skin.FrameOffsetX = 0f;
+                skin.FrameOffsetY = 0f;
                 frameOffsetXInput = null;
                 frameOffsetYInput = null;
-                if (CustomGaugeSkinEnabled
-                    && !string.IsNullOrWhiteSpace(HealthSkinImagePath))
-                {
-                    GaugeSkinManager.TryApply(this, true);
-                }
             }
             GUILayout.EndHorizontal();
             GUILayout.EndVertical();
@@ -378,28 +375,28 @@ namespace PlanetGauge
 
             GUILayout.Label(LocalizedStrings.FillDirection);
             RefreshSkinFillDirectionLabels();
-            SkinFillDirection = (GaugeSkinFillDirection)GUILayout.SelectionGrid(
-                (int)SkinFillDirection,
+            skin.Direction = (GaugeSkinFillDirection)GUILayout.SelectionGrid(
+                (int)skin.Direction,
                 skinFillDirectionLabels,
                 2,
                 GUILayout.Width(420f));
             GUILayout.Label(LocalizedStrings.FrameOffset);
-            FrameSkinOffsetX = DrawFloatField(
+            skin.FrameOffsetX = DrawFloatField(
                 LocalizedStrings.FrameX,
-                FrameSkinOffsetX,
+                skin.FrameOffsetX,
                 ref frameOffsetXInput,
                 "PlanetGauge.FrameOffsetX");
-            FrameSkinOffsetY = DrawFloatField(
+            skin.FrameOffsetY = DrawFloatField(
                 LocalizedStrings.FrameY,
-                FrameSkinOffsetY,
+                skin.FrameOffsetY,
                 ref frameOffsetYInput,
                 "PlanetGauge.FrameOffsetY");
             GUILayout.BeginHorizontal();
             GUILayout.Space(96f);
             if (GUILayout.Button(LocalizedStrings.ResetFrameOffset, GUILayout.Width(180f)))
             {
-                FrameSkinOffsetX = 0f;
-                FrameSkinOffsetY = 0f;
+                skin.FrameOffsetX = 0f;
+                skin.FrameOffsetY = 0f;
                 frameOffsetXInput = null;
                 frameOffsetYInput = null;
             }
@@ -408,7 +405,7 @@ namespace PlanetGauge
             GUILayout.BeginHorizontal();
             if (GUILayout.Button(LocalizedStrings.ApplyCustomSkin, GUILayout.Width(180f)))
             {
-                GaugeSkinManager.TryApply(this, true);
+                GaugeSkinManager.TryApply(this, skin, true);
                 GaugeSkinPreview.Reload();
             }
             if (GUILayout.Button(LocalizedStrings.UseDefaultSkin, GUILayout.Width(180f)))
@@ -417,9 +414,10 @@ namespace PlanetGauge
             }
             GUILayout.EndHorizontal();
 
-            if (!string.IsNullOrWhiteSpace(GaugeSkinManager.LastMessage))
+            string skinMessage = GaugeSkinManager.LastMessage;
+            if (!string.IsNullOrWhiteSpace(skinMessage))
             {
-                GUILayout.Label(GaugeSkinManager.LastMessage);
+                GUILayout.Label(skinMessage);
             }
         }
 
@@ -1180,7 +1178,10 @@ namespace PlanetGauge
                 return;
             }
 
+            Color noticeColor = GUI.contentColor;
+            GUI.contentColor = new Color(1f, 0.72f, 0.2f, 1f);
             GUILayout.Label(LocalizedStrings.MapSettingsTransferNotice);
+            GUI.contentColor = noticeColor;
 
             MapSettingsAvailabilityReason availability;
             bool canOperate = PlanetGaugeMapSettingsTransfer.CanOperateInEditor(out availability);

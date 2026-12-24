@@ -532,7 +532,7 @@ namespace PlanetGauge
             float fontSize = Mathf.Clamp(
                 BaseFontSize * FixedMeterScale * textSizeScale,
                 9f,
-                84f);
+                96f);
             float textHeight = fontSize + 4f;
             float rateFontSize = Mathf.Clamp(
                 BaseFontSize

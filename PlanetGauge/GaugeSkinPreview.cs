@@ -32,10 +32,10 @@ namespace PlanetGauge
             frameGuide.Draw();
         }
 
-        internal static void DrawSample(PlanetGaugeSettings settings)
+        internal static void DrawSample(GaugeSkinSelection selection)
         {
-            health.Load(settings.HealthSkinImagePath, LocalizedStrings.HealthImageAsset);
-            frame.Load(settings.FrameSkinImagePath, LocalizedStrings.FrameImageAsset);
+            health.Load(selection.HealthPath, LocalizedStrings.HealthImageAsset);
+            frame.Load(selection.FramePath, LocalizedStrings.FrameImageAsset);
             if (health.IsEmpty && frame.IsEmpty)
             {
                 sample.Draw();
@@ -44,7 +44,7 @@ namespace PlanetGauge
 
             DrawSkin(
                 ReserveRect(SampleWidth, SampleHeight),
-                new Vector2(settings.FrameSkinOffsetX, settings.FrameSkinOffsetY));
+                new Vector2(selection.FrameOffsetX, selection.FrameOffsetY));
             DrawError(health.Error);
             DrawError(frame.Error);
         }

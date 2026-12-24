@@ -100,18 +100,24 @@ namespace PlanetGauge
         private static StatusKind lastStatusKind;
         private static object[] lastStatusArguments;
         private static bool lastMapMismatchWarning;
+        private static TimedNotice lastStatusNotice;
         private static string lastUsedDirectory;
 
         internal static string LastMessage
         {
-            get { return FormatStatusMessage(lastStatusKind, lastStatusArguments); }
+            get
+            {
+                return lastStatusNotice.IsExpired()
+                    ? string.Empty
+                    : FormatStatusMessage(lastStatusKind, lastStatusArguments);
+            }
         }
 
         internal static string LastWarning
         {
             get
             {
-                return lastMapMismatchWarning
+                return lastMapMismatchWarning && !lastStatusNotice.IsExpired()
                     ? LocalizedStrings.MapSettingsImportMapMismatchWarning
                     : string.Empty;
             }
@@ -1359,6 +1365,27 @@ namespace PlanetGauge
             lastStatusKind = kind;
             lastStatusArguments = SanitizeStatusArguments(arguments);
             lastMapMismatchWarning = mapMismatchWarning;
+            lastStatusNotice = TimedNotice.Start(IsTemporaryStatus(kind));
+        }
+
+        /// 완료·취소 알림만 자동으로 숨김 / 실패 원인은 계속 표시
+        private static bool IsTemporaryStatus(StatusKind kind)
+        {
+            switch (kind)
+            {
+                case StatusKind.ExportSucceeded:
+                case StatusKind.ExportNoEvents:
+                case StatusKind.ImportSucceeded:
+                case StatusKind.ImportVersionInvalid:
+                case StatusKind.ImportVersionTooNew:
+                case StatusKind.ImportNoEvents:
+                case StatusKind.ImportTileCountInsufficient:
+                case StatusKind.ImportFileTooLarge:
+                case StatusKind.ImportTooManyEvents:
+                    return true;
+                default:
+                    return false;
+            }
         }
 
         private static object[] SanitizeStatusArguments(object[] arguments)

@@ -289,6 +289,7 @@ namespace PlanetGauge
         private static int revision;
         private static MessageKind lastMessageKind;
         private static string lastMessageArgument;
+        private static TimedNotice lastMessageNotice;
 
         internal static GaugeSkinAsset Current { get { return current; } }
         internal static int Revision { get { return revision; } }
@@ -325,15 +326,29 @@ namespace PlanetGauge
             }
         }
 
-        internal static bool TryApply(PlanetGaugeSettings settings, bool logFailure)
+        /// 성공했을 때만 selection을 설정에 저장
+        internal static bool TryApply(
+            PlanetGaugeSettings settings,
+            GaugeSkinSelection selection,
+            bool logFailure)
         {
-            if (settings == null || string.IsNullOrWhiteSpace(settings.HealthSkinImagePath))
+            if (string.IsNullOrWhiteSpace(selection.HealthPath))
             {
+                // 적용돼 있던 체력 이미지를 제거한 경우 일반 스킨으로 복귀
+                bool removed = !string.IsNullOrWhiteSpace(settings.HealthSkinImagePath);
+                selection.CopyTo(settings);
+                if (removed)
+                {
+                    ResetToDefault(settings);
+                    return true;
+                }
+
                 SetLastMessage(MessageKind.SelectHealthImageFirst);
                 return false;
             }
             if (!Main.IsEnabled)
             {
+                selection.CopyTo(settings);
                 settings.CustomGaugeSkinEnabled = true;
                 return true;
             }
@@ -342,22 +357,23 @@ namespace PlanetGauge
             GaugeSkinTexture frame = null;
             try
             {
-                health = LoadTexture(settings.HealthSkinImagePath, LocalizedStrings.HealthImageAsset);
-                if (!string.IsNullOrWhiteSpace(settings.FrameSkinImagePath))
+                health = LoadTexture(selection.HealthPath, LocalizedStrings.HealthImageAsset);
+                if (!string.IsNullOrWhiteSpace(selection.FramePath))
                 {
-                    frame = LoadTexture(settings.FrameSkinImagePath, LocalizedStrings.FrameImageAsset);
+                    frame = LoadTexture(selection.FramePath, LocalizedStrings.FrameImageAsset);
                 }
 
                 GaugeSkinAsset next = new GaugeSkinAsset(
                     health,
                     frame,
-                    settings.SkinFillDirection);
+                    selection.Direction);
                 health = null;
                 frame = null;
 
                 GaugeSkinAsset previous = current;
                 current = next;
                 revision++;
+                selection.CopyTo(settings);
                 settings.CustomGaugeSkinEnabled = true;
                 SetLastMessage(MessageKind.CustomSkinApplied);
                 if (previous != null)
@@ -391,7 +407,7 @@ namespace PlanetGauge
         {
             if (settings != null && settings.CustomGaugeSkinEnabled)
             {
-                TryApply(settings, true);
+                TryApply(settings, GaugeSkinSelection.From(settings), true);
             }
         }
 
@@ -450,10 +466,17 @@ namespace PlanetGauge
         {
             lastMessageKind = kind;
             lastMessageArgument = argument;
+            lastMessageNotice = TimedNotice.Start(
+                kind == MessageKind.CustomSkinApplied || kind == MessageKind.UsingDefaultSkin);
         }
 
         private static string GetLastMessage()
         {
+            if (lastMessageNotice.IsExpired())
+            {
+                return null;
+            }
+
             switch (lastMessageKind)
             {
                 case MessageKind.FileSelectionFailed:
