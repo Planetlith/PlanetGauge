@@ -1,7 +1,9 @@
 # PlanetGauge
-<img width="620" height="260" alt="image" src="https://github.com/user-attachments/assets/ef2181dc-0b11-4374-8472-58c33b02229f" />
+<img width="2559" height="1439" alt="스크린샷 2026-12-23 000932" src="https://github.com/user-attachments/assets/cdc733e6-f442-42cb-946e-a8186399b579" />
 
-ADOFAI에 체력 시스템을 추가합니다.
+
+ADOFAI에 체력 시스템을 추가하는 모드입니다.
+Unitymodmanager로 적용되는데에 특화되어 있습니다.
 
 # SHOWCASE
 
@@ -11,11 +13,11 @@ https://youtu.be/9wnumJ3Zu3s
 더 자세한 설명은 Notion 링크를 참조해주세요.
 - [한국어 가이드](https://app.notion.com/p/Planetgauge-43eed353433f80c09c3dc0589c150e1b?source=copy_link)
 - [English Guide](https://app.notion.com/p/Planetgauge-English-Guide-43eed353433f80479e9adc70c86f3462?source=copy_link)
-# 기능
-- PlanetGauge 설정 - 커스텀 이벤트
-- Gauge Attributes - 특수 속성(with PlanetGauge 설정)
-- PlanetGauge Custom Skins - 커스텀 스킨
-- PlanetGauge 스킨 - 커스텀 이벤트(장식 연동)
+
+# 모드 설치 
+https://adof.ai/mod 를 참고해주세요.
+
+해당 방법을 통하여 https://github.com/Planetlith/PlanetGauge/releases 에서 Planetgauge 모드 zip파일을 다운받고, 해당 Zip 파일을 위 설치 방법을 통하여 설치해주세요.
 
 # 사용 방법
 <img width="615" height="137" alt="image" src="https://github.com/user-attachments/assets/63a66c1b-feae-40ec-a662-c8df9b549291" />
@@ -26,25 +28,26 @@ https://youtu.be/9wnumJ3Zu3s
 
 # Gauge Detail
 
-- 기본 체력(Default) - 100 
-- 정확!(Perfect) - +0.1 
-- 빠름/느림(EPerfect/LPerfect) - -0.8 
-- 빠름!/느림!(Early / Late) - -1.5 
-- 매우 빠름(Too Early) - -3 
-- 과부하(Overload | Fail Trigger) - -6
-- 놓침 (Miss | Fail Trigger) - -6
-- 정확(초정확이 아닌 정확) - -0.2 | X-PlanetGauge 활성화 시에만 적용
+
+| 판정                      | 증감치   |
+| ----------------------- | ----- |
+| 절대정확 / 정확               | +0.1  |
+| 빠름 / 느림                 | \-0.8 |
+| 빠름! / 느림!               | \-1.5 |
+| 매우 빠름!                  | \-3   |
+| 실패 판정(놓침/과부하)           | \-6   |
+| 정확(X-Planetgauge 활성화 시) | \-0.2 |
   
-해당 수치는 변동될 수 있습니다.
+해당 수치는 업데이트에 따라, 인게임 속성에 따라 변동될 수 있습니다.
 
 # PlanetGauge 설정 이벤트
 <img width="500" height="868" alt="wip_setgauge" src="https://github.com/user-attachments/assets/5bf46a38-33f6-4d96-a6bf-c763351ea0a9" />
 
 * PlanetGauge 게임플레이에 영향을 주는 속성들을 설정할 수 있습니다.
 
-# 게이지 설정에 따른 체력바 변형
+# 속성 설정에 따른 체력바 변형
 * 게이지 속성에 따라 체력과 텍스트의 색상과 특징이 변화합니다.
-* 속성이 다음과 같이 기재됩니다.
+* 속성이 다음과 같이 기재됩니다. 아래는 그 예시입니다.
 
 > - 체력 회복 차단/정지: Increase Disabled / Increase Frozen
 > - 체력 감소 정지: Decrease Frozen
@@ -62,27 +65,23 @@ https://youtu.be/9wnumJ3Zu3s
 > - 게이지 HUD 숨기기: N/A(속성 기재 없음)
 
 # 커스텀 스킨
-<img width="594" height="220" alt="image" src="https://github.com/user-attachments/assets/33615786-0ecf-4a5a-92c2-291776e3fa84" />
-<img width="651" height="195" alt="image" src="https://github.com/user-attachments/assets/5c46ea29-6b74-4f0c-97dc-890820b7906f" />
+<img width="955" height="502" alt="image" src="https://github.com/user-attachments/assets/df13d313-be88-46a1-8f03-48f59429ba25" />
 
 직접 PNG 사진을 넣어 커스텀 스킨을 만들 수 있습니다.
-프레임 PNG까지 넣어 게이지를 감쌀 수 있습니다.
+게이지 틀까지 넣어 게이지를 장식할 수 있습니다.
 +게이지 소모 방법을 수직/수평으로 나누어 다양한 게이지 설정이 가능합니다.
 
 # 알아두면 좋은 거
 - GUI 창의 설정에서 체력 텍스트를 소수점 단위까지 표시할 수 있습니다.(Show decimal health)
 - 위치 독립화(Independent position)를 켜면 화면 중앙 기준 X/Y를 직접 설정할 수 있습니다.
-- 위치 초기화를 누르면 해당 HUD의 크기까지 초기화되고, 위치 독립화가 꺼집니다.
-- Shift+F3로 디버그를 켤 수 있습니다. 디버그 값 바뀌는거랑 곡이 끝난 후 판정이 증가시킨 총 체력량을 보며 놀아보세요.
-
+- Shift+F3로 디버그를 켤 수 있습니다.
 - 게이지랑 무적모드를 동시에 켜서 게이지 폭사 후에도 게임을 계속하실 수 있습니다.
-- PlanetGauge, 무적모드, 무적모드 해제 속성 3개가 다 켜진 상태에서 폭사시 게이지만 폭사합니다.
 - 사전 경고 각도 오프셋(체력 강제 회복) 변수는 음수 각도로만 설정할 수 있습니다.
 - 증가/감소율 설정을 0%로 만들면 Frozen 속성으로 변합니다.
 
 - 인게임에서 게이지 온오프 아이콘도 같이 체력이 변화합니다.
 - 커스텀 게이지 스킨은 일부 게이지 애니메이션의 영향을 받지 않습니다.
-- 레벨 클리어 시 Blindfolded가 자동으로 해제됩니다.
+- 레벨 클리어 시 Blindfolded가 자동으로 해제되며, HUD 불투명도가 50%로 변합니다.
 
 # 난이도 조정 
 다음과 같은 레벨들에서 난이도가 다소 낮아집니다.
@@ -106,7 +105,7 @@ https://youtu.be/9wnumJ3Zu3s
 ---
 ### 기타
 생성형 인공지능 사용 고지
-코드 생성 및 이에 기반하는 HUD(코드) - AI 대폭 사용
-Assets 폴더 내의 모든 에셋(그림) - AI 미사용
+- 코드 생성 및 이에 기반하는 HUD(코드) - AI 50% 이상 사용
+- Assets 폴더 내의 모든 에셋(그림) - AI 미사용
 
-PlanetGauge 기본 폰트 - 이사만루 볼드체(esamanru (저작권자:㈜공게임즈)
+- PlanetGauge 기본 폰트 - 이사만루 볼드체(esamanru (저작권자:㈜공게임즈)
