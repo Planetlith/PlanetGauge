@@ -154,7 +154,7 @@
         internal const string ForceRecovery = "체력 회복";
         internal const string HideGaugeHud = "게이지 HUD 숨기기";
         internal const string AdjustJudgementDelta = "게이지 증감치 조정";
-        internal const string DeltaAdjustNote = "정확의 증감치 조정은 X-PlanetGauge가 켜져 있을 때만 작동합니다. 기본값은 -0.2입니다.";
+        internal const string DeltaAdjustNote = "정확의 증감치 조정은 X-PlanetGauge가 켜져 있을 때만 작동합니다.";
         internal const string DeltaXPerfectLabel = "절대정확 증감치";
         internal const string DeltaPerfectLabel = "일반정확 증감치";
         internal const string DeltaEarlyLatePerfectLabel = "빠름/느림 증감치";

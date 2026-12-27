@@ -25,6 +25,9 @@ namespace PlanetGauge
         private const float ColorTransitionDuration = 0.5f;
         private const float BaseChamferSize = 4f;
         private const float FixedMeterScale = 2f;
+        // 기본 Y 오프셋 -158은 매우 크게(배율 2) 기준 / 배율 1당 79
+        private const float ExtraLargeMeterScale = 2f;
+        private const float MeterOffsetPerScale = 79f;
         private const int HudSortingOrder = short.MaxValue - 1;
 
         internal const float ResultsHudOpacity = 0.3f;
@@ -490,6 +493,10 @@ namespace PlanetGauge
                 maximumX = FallbackMeterSize.x * 0.5f;
                 maximumY = FallbackMeterSize.y * 0.5f;
             }
+            else
+            {
+                maximumY += GetMeterSizeCorrection(meter);
+            }
 
             PlanetGaugeSettings settings = Main.Settings;
             float gaugeScale = settings.MainGaugeSizePercent / 100f;
@@ -683,6 +690,14 @@ namespace PlanetGauge
 
             gaugeGraphic.SetChamferSize(
                 Mathf.Clamp(BaseChamferSize * FixedMeterScale * gaugeScale, 1f, 16f));
+        }
+
+        // 작은 계기판에서 게이지가 계기판을 덮지 않게 위로 보정 / 매우 크게는 0
+        private static float GetMeterSizeCorrection(scrHitErrorMeter meter)
+        {
+            return meter == null || Persistence.hitErrorMeterSize == ErrorMeterSize.Off
+                ? 0f
+                : (ExtraLargeMeterScale - meter.meterScale) * MeterOffsetPerScale;
         }
 
         private void SyncCanvasScaler(scrHitErrorMeter meter)

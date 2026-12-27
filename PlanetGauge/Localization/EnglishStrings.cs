@@ -176,7 +176,7 @@
         internal const string ForceRecoveryCapLabel = "Force health cap";
         internal const string TargetTagLabel = "Target tag";
         internal const string AdjustJudgementDelta = "Adjust judgement delta";
-        internal const string DeltaAdjustNote = "Perfect delta adjustment only works with X-PlanetGauge. The default is -0.2.";
+        internal const string DeltaAdjustNote = "Perfect delta adjustment only works with X-PlanetGauge.";
         internal const string DeltaXPerfectLabel = "X-Perfect delta";
         internal const string DeltaPerfectLabel = "Perfect delta";
         internal const string DeltaEarlyLatePerfectLabel = "Early/Late Perfect delta";
