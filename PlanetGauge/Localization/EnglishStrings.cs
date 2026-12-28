@@ -105,6 +105,10 @@
         internal const string None = "None";
         internal const string PixelUnit = "px";
         internal const string TranslateAttributeDisplay = "Translate attribute display to Korean";
+        internal const string ModesLockedDuringPlay = "These can't be changed during play. Return to edit mode.";
+        internal const string WebsiteLink = "Website";
+        internal const string DiscordLink = "Discord";
+        internal const string GuideLink = "Guide";
 
         internal const string Blindfolded = "Blindfolded";
         internal const string IncreaseDisabled = "Increase Disabled";

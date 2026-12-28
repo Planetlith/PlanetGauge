@@ -105,6 +105,10 @@
         internal const string None = "없음";
         internal const string PixelUnit = "픽셀";
         internal const string TranslateAttributeDisplay = "속성 디스플레이를 한국어로 번역";
+        internal const string ModesLockedDuringPlay = "플레이 중에는 변경할 수 없습니다. 편집 모드로 돌아가세요.";
+        internal const string WebsiteLink = "웹사이트";
+        internal const string DiscordLink = "Discord";
+        internal const string GuideLink = "가이드";
         internal const string Blindfolded = "가려짐";
         internal const string IncreaseDisabled = "회복 차단됨";
         internal const string RateReduced = "증감률 감소됨";

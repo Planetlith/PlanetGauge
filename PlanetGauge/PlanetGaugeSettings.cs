@@ -155,9 +155,17 @@ namespace PlanetGauge
             Save(this, modEntry);
         }
 
+        // 실제 목적지는 GitHub Pages에서 변경 / 이 주소는 고정
+        private const string WebsiteUrl = "https://planetlith.github.io/";
+        private const string DiscordUrl = "https://planetlith.github.io/Discord/";
+        private const string KoreanGuideUrl = "https://planetlith.github.io/Guide/ko/";
+        private const string EnglishGuideUrl = "https://planetlith.github.io/Guide/en/";
+
         internal void DrawGui()
         {
             DrawLanguageSelector();
+            GUILayout.Space(8f);
+            DrawLinkButtons();
             GUILayout.Space(14f);
 
             DrawGaugeModeSection();
@@ -210,9 +218,17 @@ namespace PlanetGauge
         {
             DrawCategoryHeading(LocalizedStrings.PlanetGaugeSettingsCategory);
             GUILayout.Label(LocalizedStrings.ModeOverridesEventsNote);
-            GUILayout.Space(6f);
 
             bool selectionLocked = Main.IsSightreadSelectionLocked;
+            if (selectionLocked)
+            {
+                Color previousColor = GUI.contentColor;
+                GUI.contentColor = new Color(1f, 0.72f, 0.2f, 1f);
+                GUILayout.Label(LocalizedStrings.ModesLockedDuringPlay);
+                GUI.contentColor = previousColor;
+            }
+            GUILayout.Space(6f);
+
             bool previousGuiEnabled = GUI.enabled;
             GUI.enabled = previousGuiEnabled && !selectionLocked;
             XPlanetGaugeMode = DrawModeToggle(
@@ -887,6 +903,25 @@ namespace PlanetGauge
             }
 
             DrawAttributeDisplayLanguageToggle();
+        }
+
+        private void DrawLinkButtons()
+        {
+            GUILayout.BeginHorizontal();
+            DrawLinkButton(LocalizedStrings.WebsiteLink, WebsiteUrl);
+            DrawLinkButton(LocalizedStrings.DiscordLink, DiscordUrl);
+            DrawLinkButton(
+                LocalizedStrings.GuideLink,
+                Language == PlanetGaugeLanguage.Korean ? KoreanGuideUrl : EnglishGuideUrl);
+            GUILayout.EndHorizontal();
+        }
+
+        private static void DrawLinkButton(string label, string url)
+        {
+            if (GUILayout.Button(label, GUILayout.Width(108f), GUILayout.Height(24f)))
+            {
+                Application.OpenURL(url);
+            }
         }
 
         private void DrawAttributeDisplayLanguageToggle()

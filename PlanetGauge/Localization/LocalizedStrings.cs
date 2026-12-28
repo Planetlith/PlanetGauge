@@ -176,6 +176,10 @@ namespace PlanetGauge
         internal static string None { get { return IsKorean ? KoreanStrings.None : EnglishStrings.None; } }
         internal static string PixelUnit { get { return IsKorean ? KoreanStrings.PixelUnit : EnglishStrings.PixelUnit; } }
         internal static string TranslateAttributeDisplay { get { return IsKorean ? KoreanStrings.TranslateAttributeDisplay : EnglishStrings.TranslateAttributeDisplay; } }
+        internal static string ModesLockedDuringPlay { get { return IsKorean ? KoreanStrings.ModesLockedDuringPlay : EnglishStrings.ModesLockedDuringPlay; } }
+        internal static string WebsiteLink { get { return IsKorean ? KoreanStrings.WebsiteLink : EnglishStrings.WebsiteLink; } }
+        internal static string DiscordLink { get { return IsKorean ? KoreanStrings.DiscordLink : EnglishStrings.DiscordLink; } }
+        internal static string GuideLink { get { return IsKorean ? KoreanStrings.GuideLink : EnglishStrings.GuideLink; } }
         internal static string Blindfolded { get { return IsAttributeDisplayKorean ? KoreanStrings.Blindfolded : EnglishStrings.Blindfolded; } }
         internal static string IncreaseDisabled { get { return IsAttributeDisplayKorean ? KoreanStrings.IncreaseDisabled : EnglishStrings.IncreaseDisabled; } }
         internal static string RateReduced { get { return IsAttributeDisplayKorean ? KoreanStrings.RateReduced : EnglishStrings.RateReduced; } }
